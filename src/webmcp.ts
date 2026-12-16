@@ -28,8 +28,8 @@ import type { HomeLevel } from './levels/home';
 import { BIBTEX } from './levels/papers';
 import { STEAM_URL } from './levels/mod';
 import { POIS } from './engine/world';
-import { ABOUT_ME_TEXT } from './content/aboutMe';
-import { LANGS, getLang, setLang, type Lang } from './i18n';
+import { aboutMeText } from './content/aboutMe';
+import { LANGS, tr, tPoi, headingText, onLangChange, getLang, setLang, type Lang } from './i18n';
 
 interface ToolExecuteOptions {
   signal?: AbortSignal;
@@ -156,60 +156,62 @@ const PAGE_CONTEXTS: Record<ArticleArea, PageContext> = {
   },
 };
 
-const TOUR_PLANS: Record<TourGoal, TourPlan> = {
-  recruiter: {
-    title: 'Recruiter tour',
-    introduction: 'A concise route through Yunhao’s background, engineering work, and research.',
-    steps: [
-      { page: 'about', section: 'about-me', label: 'Meet Yunhao', reason: 'Current role, background, and research direction' },
-      { page: 'projects', section: 'system-capabilities', label: 'Review technical work', reason: 'GPU simulation and real-time systems experience' },
-      { page: 'research', section: 'overview', label: 'See published research', reason: 'First-author work and recognition' },
-      { page: 'mods', section: 'overview', label: 'See a shipped creative project', reason: 'Product scope, systems design, and community use' },
-    ],
-  },
-  'research-collaborator': {
-    title: 'Research collaboration tour',
-    introduction: 'A route through research results, collaboration interests, and related technical foundations.',
-    steps: [
-      { page: 'research', section: 'overview', label: 'Read the publication', reason: 'Research topic, paper, video, and award' },
-      { page: 'research', section: 'collaboration', label: 'Explore collaboration', reason: 'Current questions and collaboration direction' },
-      { page: 'projects', section: 'overview', label: 'Inspect applied research', reason: 'Real-time GPU fluid simulation work' },
-      { page: 'about', section: 'about-me', label: 'Review the biography', reason: 'Research trajectory and current focus' },
-    ],
-  },
-  'technical-reviewer': {
-    title: 'Technical reviewer tour',
-    introduction: 'A systems-focused route through implementation details, evidence, and design depth.',
-    steps: [
-      { page: 'projects', section: 'overview', label: 'Start with the simulator', reason: 'Project scope and recorded test scenes' },
-      { page: 'projects', section: 'system-capabilities', label: 'Inspect capabilities', reason: 'Solver, rendering, boundary, and platform details' },
-      { page: 'research', section: 'overview', label: 'Review the research', reason: 'Physics-based control and publication evidence' },
-      { page: 'mods', section: 'mechanic', label: 'Study a game system', reason: 'A complete risk-reward mechanic in a shipped mod' },
-    ],
-  },
-  'creative-explorer': {
-    title: 'Creative explorer tour',
-    introduction: 'A route through the explorable world, writing, game design, and photography.',
-    steps: [
-      { page: 'home', label: 'Explore the dusk world', reason: 'Walk the shared HD-2D portfolio map' },
-      { page: 'zine', section: 'sweet-dreamer', label: 'Read the zine', reason: 'Experimental poetry and interactive form' },
-      { page: 'mods', section: 'mechanic', label: 'Discover Mizuki Mod', reason: 'Character, cards, relics, and original mechanics' },
-      { page: 'about', section: 'interests', label: 'Browse photography', reason: 'Interests and images beyond the technical work' },
-    ],
-  },
-  'complete-tour': {
-    title: 'Complete portfolio tour',
-    introduction: 'A six-stop route across every area of the portfolio.',
-    steps: [
-      { page: 'home', label: 'Home world', reason: 'Learn the map and navigation metaphor' },
-      { page: 'projects', section: 'overview', label: 'Projects', reason: 'Real-time GPU fluid simulation' },
-      { page: 'research', section: 'overview', label: 'Research', reason: 'Publication and collaboration' },
-      { page: 'mods', section: 'overview', label: 'Mods', reason: 'A complete Slay the Spire character' },
-      { page: 'zine', section: 'intro', label: 'The Zine', reason: 'Experimental poetry' },
-      { page: 'about', section: 'about-me', label: 'About', reason: 'Biography, interests, and photography' },
-    ],
-  },
-};
+function tourPlans(): Record<TourGoal, TourPlan> {
+  return {
+    recruiter: {
+      title: tr('Recruiter tour', '招聘导览'),
+      introduction: tr('A concise route through Yunhao’s background, engineering work, and research.', '快速了解 Yunhao 的经历、工程项目和研究成果。'),
+      steps: [
+        { page: 'about', section: 'about-me', label: tr('Meet Yunhao', '认识 Yunhao'), reason: tr('Current role, background, and research direction', '现任职务、个人经历与研究方向') },
+        { page: 'projects', section: 'system-capabilities', label: tr('Review technical work', '查看技术项目'), reason: tr('GPU simulation and real-time systems experience', 'GPU 模拟与实时系统开发经验') },
+        { page: 'research', section: 'overview', label: tr('See published research', '阅读已发表的研究'), reason: tr('First-author work and recognition', '第一作者论文与获奖情况') },
+        { page: 'mods', section: 'overview', label: tr('See a shipped creative project', '体验已发布的作品'), reason: tr('Product scope, systems design, and community use', '项目规模、系统设计和社区使用情况') },
+      ],
+    },
+    'research-collaborator': {
+      title: tr('Research collaboration tour', '科研合作导览'),
+      introduction: tr('A route through research results, collaboration interests, and related technical foundations.', '了解研究成果、合作意向和相关技术基础。'),
+      steps: [
+        { page: 'research', section: 'overview', label: tr('Read the publication', '阅读论文'), reason: tr('Research topic, paper, video, and award', '研究主题、论文、视频与奖项') },
+        { page: 'research', section: 'collaboration', label: tr('Explore collaboration', '了解科研合作'), reason: tr('Current questions and collaboration direction', '研究问题与合作方向') },
+        { page: 'projects', section: 'overview', label: tr('Inspect applied research', '查看应用研究'), reason: tr('Real-time GPU fluid simulation work', '实时 GPU 流体模拟') },
+        { page: 'about', section: 'about-me', label: tr('Review the biography', '阅读个人简介'), reason: tr('Research trajectory and current focus', '研究经历与当前方向') },
+      ],
+    },
+    'technical-reviewer': {
+      title: tr('Technical reviewer tour', '技术评审导览'),
+      introduction: tr('A systems-focused route through implementation details, evidence, and design depth.', '从系统实现、实验结果和设计细节入手，深入了解各项工作。'),
+      steps: [
+        { page: 'projects', section: 'overview', label: tr('Start with the simulator', '了解模拟器'), reason: tr('Project scope and recorded test scenes', '项目概况与测试场景录像') },
+        { page: 'projects', section: 'system-capabilities', label: tr('Inspect capabilities', '查看系统功能'), reason: tr('Solver, rendering, boundary, and platform details', '求解器、渲染、边界处理与平台支持') },
+        { page: 'research', section: 'overview', label: tr('Review the research', '查阅研究成果'), reason: tr('Physics-based control and publication evidence', '基于物理的控制方法与论文') },
+        { page: 'mods', section: 'mechanic', label: tr('Study a game system', '分析游戏机制'), reason: tr('A complete risk-reward mechanic in a shipped mod', '已发布模组中的风险与收益设计') },
+      ],
+    },
+    'creative-explorer': {
+      title: tr('Creative explorer tour', '创作导览'),
+      introduction: tr('A route through the explorable world, writing, game design, and photography.', '探索暮色梦境，欣赏诗作、游戏设计和摄影作品。'),
+      steps: [
+        { page: 'home', label: tr('Explore the dusk world', '探索暮色梦境'), reason: tr('Walk the shared HD-2D portfolio map', '在共享的 HD-2D 地图上漫步') },
+        { page: 'zine', section: 'sweet-dreamer', label: tr('Read the zine', '翻阅诗集'), reason: tr('Experimental poetry and interactive form', '实验诗与互动形式') },
+        { page: 'mods', section: 'mechanic', label: tr('Discover Mizuki Mod', '了解水月模组'), reason: tr('Character, cards, relics, and original mechanics', '角色、卡牌、遗物和原创机制') },
+        { page: 'about', section: 'interests', label: tr('Browse photography', '欣赏摄影作品'), reason: tr('Interests and images beyond the technical work', '技术工作之外的兴趣与影像') },
+      ],
+    },
+    'complete-tour': {
+      title: tr('Complete portfolio tour', '完整导览'),
+      introduction: tr('A six-stop route across every area of the portfolio.', '共六站，遍览作品集的所有区域。'),
+      steps: [
+        { page: 'home', label: tr('Home world', '主页'), reason: tr('Learn the map and navigation metaphor', '熟悉地图与导航方式') },
+        { page: 'projects', section: 'overview', label: tr('Projects', '项目'), reason: tr('Real-time GPU fluid simulation', '实时 GPU 流体模拟') },
+        { page: 'research', section: 'overview', label: tr('Research', '研究'), reason: tr('Publication and collaboration', '论文与科研合作') },
+        { page: 'mods', section: 'overview', label: tr('Mods', '模组'), reason: tr('A complete Slay the Spire character', '为《杀戮尖塔》制作的完整角色') },
+        { page: 'zine', section: 'intro', label: tr('The Zine', '诗集'), reason: tr('Experimental poetry', '实验诗') },
+        { page: 'about', section: 'about-me', label: tr('About', '关于'), reason: tr('Biography, interests, and photography', '个人简介、兴趣爱好与摄影作品') },
+      ],
+    },
+  };
+}
 
 const PAGE_SCOPED_NAMES = new Set([
   'get-page-overview',
@@ -243,46 +245,52 @@ export interface ToolDoc {
 /** Static tool metadata for the About page (kept in sync with registration below). */
 export function describeTools(): ToolDoc[] {
   return [
-    { name: 'list-site-pages', summary: 'lists every page of the site and how to reach it', readOnly: true, scope: 'global' },
-    { name: 'get-about-me', summary: "returns the author's short biography", readOnly: true, scope: 'global' },
-    { name: 'goto-site-page', summary: `jumps to a page (${AREAS.join(', ')}) — like resting at the bonfire`, readOnly: false, scope: 'global' },
-    { name: 'set-language', summary: `switches the UI language (${LANGS.map((l) => l.id).join(', ')})`, readOnly: false, scope: 'global' },
-    { name: 'create-portfolio-tour', summary: 'creates a visible, goal-specific route that the visitor and agent can follow together', readOnly: false, scope: 'global' },
-    { name: 'walk-hero-to-landmark', summary: 'walks the pixel hero to a landmark and optionally interacts with it', readOnly: false, scope: 'home' },
-    { name: 'get-hero-status', summary: 'reports where the hero stands and what is nearby', readOnly: true, scope: 'home' },
-    { name: 'get-page-overview', summary: 'returns the active content as structured JSON', readOnly: true, scope: 'content' },
-    { name: 'focus-page-section', summary: 'scrolls to and highlights a section', readOnly: false, scope: 'content' },
-    { name: 'get-fluid-simulation', summary: 'returns test scenes and technical capabilities for the fluid simulator', readOnly: true, scope: 'projects' },
-    { name: 'get-publications', summary: 'returns first-author publications as structured JSON', readOnly: true, scope: 'research' },
-    { name: 'get-citation', summary: 'returns the complete BibTeX citation without copying it', readOnly: true, scope: 'research' },
-    { name: 'copy-citation', summary: 'copies the complete BibTeX citation to the clipboard', readOnly: false, scope: 'research' },
-    { name: 'get-mod-details', summary: 'returns mod statistics, mechanics, and featured cards', readOnly: true, scope: 'mods' },
-    { name: 'goto_workshop_page', summary: 'opens the Mizuki Mod Steam Workshop listing', readOnly: false, scope: 'mods' },
-    { name: 'read-zine-piece', summary: 'returns one poem or editorial section by id', readOnly: true, scope: 'zine' },
-    { name: 'get-photography-captions', summary: 'lists the titles of Yunhao Luo’s portfolio photographs', readOnly: true, scope: 'about' },
+    { name: 'list-site-pages', summary: tr('lists every page of the site and how to reach it', '列出所有页面及其访问方式'), readOnly: true, scope: 'global' },
+    { name: 'get-about-me', summary: tr("returns the author's short biography", '获取作者简介'), readOnly: true, scope: 'global' },
+    { name: 'goto-site-page', summary: tr(`jumps to a page (${AREAS.join(', ')}) — like resting at the bonfire`, '跳转到指定页面，效果与在篝火处传送相同'), readOnly: false, scope: 'global' },
+    { name: 'set-language', summary: tr(`switches the UI language (${LANGS.map((l) => l.id).join(', ')})`, '切换网站语言（英语或中文）'), readOnly: false, scope: 'global' },
+    { name: 'create-portfolio-tour', summary: tr('creates a visible, goal-specific route that the visitor and agent can follow together', '根据目标生成访客和智能体可共同浏览的导览路线'), readOnly: false, scope: 'global' },
+    { name: 'walk-hero-to-landmark', summary: tr('walks the pixel hero to a landmark and optionally interacts with it', '让像素角色走到地标处，并可选择与之交互'), readOnly: false, scope: 'home' },
+    { name: 'get-hero-status', summary: tr('reports where the hero stands and what is nearby', '查看角色位置和附近的地标'), readOnly: true, scope: 'home' },
+    { name: 'get-page-overview', summary: tr('returns the active content as structured JSON', '以结构化 JSON 返回当前页面内容'), readOnly: true, scope: 'content' },
+    { name: 'focus-page-section', summary: tr('scrolls to and highlights a section', '滚动到指定章节并高亮显示'), readOnly: false, scope: 'content' },
+    { name: 'get-fluid-simulation', summary: tr('returns test scenes and technical capabilities for the fluid simulator', '获取流体模拟器的测试场景和技术特性'), readOnly: true, scope: 'projects' },
+    { name: 'get-publications', summary: tr('returns first-author publications as structured JSON', '以结构化 JSON 返回第一作者论文信息'), readOnly: true, scope: 'research' },
+    { name: 'get-citation', summary: tr('returns the complete BibTeX citation without copying it', '获取完整的 BibTeX 引用条目，不写入剪贴板'), readOnly: true, scope: 'research' },
+    { name: 'copy-citation', summary: tr('copies the complete BibTeX citation to the clipboard', '将完整的 BibTeX 引用条目复制到剪贴板'), readOnly: false, scope: 'research' },
+    { name: 'get-mod-details', summary: tr('returns mod statistics, mechanics, and featured cards', '获取模组数据、机制和精选卡牌'), readOnly: true, scope: 'mods' },
+    { name: 'goto_workshop_page', summary: tr('opens the Mizuki Mod Steam Workshop listing', '打开水月模组的 Steam 创意工坊页面'), readOnly: false, scope: 'mods' },
+    { name: 'read-zine-piece', summary: tr('returns one poem or editorial section by id', '按标识符读取诗作或编者文字'), readOnly: true, scope: 'zine' },
+    { name: 'get-photography-captions', summary: tr('lists the titles of Yunhao Luo’s portfolio photographs', '列出 Yunhao Luo 的摄影作品标题'), readOnly: true, scope: 'about' },
   ];
 }
 
+function trPageName(id = 'home'): string {
+  const poi = POIS.find(p => p.action === id);
+  return poi ? tPoi(poi, 'label') : tr('Home', '主页');
+}
+
 function createPortfolioTour(goal: TourGoal, router: Router): string {
-  const plan = TOUR_PLANS[goal];
+  const plan = tourPlans()[goal];
   document.getElementById('portfolio-tour')?.remove();
 
   const panel = document.createElement('aside');
   panel.id = 'portfolio-tour';
+  panel.dataset.goal = goal;
   panel.setAttribute('aria-label', plan.title);
 
   const header = document.createElement('header');
   const headingGroup = document.createElement('div');
   const eyebrow = document.createElement('span');
   eyebrow.className = 'tour-eyebrow';
-  eyebrow.textContent = '✦ Agent-created route';
+  eyebrow.textContent = tr('✦ Agent-created route', '✦ 智能体生成的路线');
   const title = document.createElement('h2');
   title.textContent = plan.title;
   headingGroup.append(eyebrow, title);
   const close = document.createElement('button');
   close.className = 'tour-close';
   close.type = 'button';
-  close.setAttribute('aria-label', 'Close portfolio tour');
+  close.setAttribute('aria-label', tr('Close portfolio tour', '关闭作品集导览'));
   close.addEventListener('click', () => panel.remove());
   header.append(headingGroup, close);
 
@@ -293,7 +301,7 @@ function createPortfolioTour(goal: TourGoal, router: Router): string {
   const status = document.createElement('p');
   status.className = 'tour-status';
   status.setAttribute('aria-live', 'polite');
-  status.textContent = `Shared page: ${router.current?.id ?? 'home'}. Choose a stop to continue.`;
+  status.textContent = tr(`Shared page: ${router.current?.id ?? 'home'}. Choose a stop to continue.`, `当前页面：${trPageName(router.current?.id)}。请选择下一站。`);
 
   const buttons: HTMLButtonElement[] = [];
   let markedCurrentPage = false;
@@ -307,13 +315,13 @@ function createPortfolioTour(goal: TourGoal, router: Router): string {
       markedCurrentPage = true;
     }
     button.addEventListener('click', async () => {
-      status.textContent = `Opening ${step.label}…`;
+      status.textContent = tr(`Opening ${step.label}…`, `正在打开「${step.label}」……`);
       const currentPage = router.current?.id ?? 'home';
       const arrivingOnNewPage = currentPage !== step.page;
       if (arrivingOnNewPage) {
         const moved = await router.go(step.page);
         if (!moved && router.current?.id !== step.page) {
-          status.textContent = 'The page is already transitioning. Try this stop again in a moment.';
+          status.textContent = tr('The page is already transitioning. Try this stop again in a moment.', '正在切换页面，请稍后再选择此站。');
           return;
         }
       }
@@ -325,8 +333,8 @@ function createPortfolioTour(goal: TourGoal, router: Router): string {
         focusPageSection(step.page, arrivingOnNewPage ? 'overview' : (step.section ?? 'overview'));
       }
       status.textContent = arrivingOnNewPage && step.page !== 'home'
-        ? `Arrived at ${step.label} with the page introduction in view. Select this stop again to focus its section.`
-        : `Now sharing ${step.label}. The visitor and agent are on the same page state.`;
+        ? tr(`Arrived at ${step.label} with the page introduction in view. Select this stop again to focus its section.`, `已到达「${step.label}」，正在显示页面简介。再次选择此站可定位到相应章节。`)
+        : tr(`Now sharing ${step.label}. The visitor and agent are on the same page state.`, `正在共同浏览「${step.label}」。访客与智能体的页面状态已同步。`);
     });
     buttons.push(button);
     item.appendChild(button);
@@ -343,13 +351,16 @@ function updateChip(): void {
   if (!chip) return;
   if (mc) {
     chip.classList.add('live');
-    chip.textContent = `✦ WebMCP · ${registeredNames.length} tools`;
-    chip.title = `Model-context host detected. Registered tools:\n${registeredNames.join('\n')}`;
+    chip.textContent = tr(`✦ WebMCP · ${registeredNames.length} tools`, `✦ WebMCP · ${registeredNames.length} 个工具`);
+    chip.title = getLang() === 'zh'
+      ? `已检测到 WebMCP 宿主环境。已注册的工具：\n${registeredNames.join('\n')}`
+      : `Model-context host detected. Registered tools:\n${registeredNames.join('\n')}`;
   } else {
     chip.classList.remove('live');
-    chip.textContent = '✦ WebMCP · N/A';
-    chip.title =
-      'No model-context host detected (document.modelContext is absent).\n' +
+    chip.textContent = tr('✦ WebMCP · N/A', '✦ WebMCP · 不可用');
+    chip.title = getLang() === 'zh'
+      ? `未检测到 WebMCP 宿主环境。在支持 WebMCP 的浏览器或智能体中，可使用以下工具切换页面、移动角色或阅读研究内容：\n${describeTools().map(t => t.name).join('\n')}`
+      : 'No model-context host detected (document.modelContext is absent).\n' +
       'In a WebMCP-capable browser or agent, this site exposes tools to travel, walk the hero, and read the research.\n' +
       `Would-be tools:\n${describeTools().map((t) => t.name).join('\n')}`;
   }
@@ -393,6 +404,11 @@ async function register(tool: ToolDefinition, signal?: AbortSignal): Promise<voi
 export function initWebMCP(router: Router, home: HomeLevel): void {
   ctxRef = { router, home };
   mc = getModelContext();
+  onLangChange(() => {
+    updateChip();
+    const goal = document.getElementById('portfolio-tour')?.dataset.goal as TourGoal | undefined;
+    if (goal) createPortfolioTour(goal, router);
+  });
   updateChip();
   if (!mc) return;
 
@@ -409,8 +425,8 @@ export function initWebMCP(router: Router, home: HomeLevel): void {
         // extracted from the POIs at call time — the exact names and
         // subtitles the page shows on its floating labels and travel menu
         pages: [
-          { id: 'home', name: 'Crepusculum Dream', content: 'the explorable HD-2D home world; all landmarks live here' },
-          ...POIS.filter((p) => p.action !== 'menu').map((p) => ({ id: p.action, name: p.label, content: p.sub, landmark: p.id })),
+          { id: 'home', name: tr('Crepusculum Dream', '暮色梦境'), content: tr('the explorable HD-2D home world; all landmarks live here', '可自由探索的 HD-2D 主页，所有地标都在这里') },
+          ...POIS.filter((p) => p.action !== 'menu').map((p) => ({ id: p.action, name: tPoi(p, 'label'), content: tPoi(p, 'sub'), landmark: p.id })),
         ],
       }),
   });
@@ -425,8 +441,8 @@ export function initWebMCP(router: Router, home: HomeLevel): void {
     annotations: { readOnlyHint: true, untrustedContentHint: false },
     execute: () => {
       const visibleBio = document.querySelector<HTMLElement>('.article.about #about-me');
-      if (visibleBio) return cleanText(visibleBio.textContent).replace(/^ABOUT ME\s*/i, '');
-      return `${ABOUT_ME_TEXT}\n\n(You are not on the About page. To see this in context — alongside interests and the WebMCP tools — go there with goto-site-page({ page: "about" }).)`;
+      if (visibleBio) return cleanText(visibleBio.textContent).replace(/^(?:ABOUT ME|关于我)\s*/i, '');
+      return `${aboutMeText()}\n\n(You are not on the About page. To see this in context — alongside interests and the WebMCP tools — go there with goto-site-page({ page: "about" }).)`;
     },
   });
 
@@ -491,7 +507,7 @@ export function initWebMCP(router: Router, home: HomeLevel): void {
       properties: {
         goal: {
           type: 'string',
-          enum: Object.keys(TOUR_PLANS),
+          enum: Object.keys(tourPlans()),
           description: 'Visitor goal: recruiting, research collaboration, technical review, creative exploration, or the complete portfolio.',
         },
       },
@@ -501,7 +517,7 @@ export function initWebMCP(router: Router, home: HomeLevel): void {
     annotations: { readOnlyHint: false, untrustedContentHint: false },
     execute: (p: { goal?: string }) => {
       const goal = String(p?.goal ?? '');
-      if (!Object.hasOwn(TOUR_PLANS, goal)) return `Unknown goal "${goal}". Valid goals: ${Object.keys(TOUR_PLANS).join(', ')}.`;
+      if (!Object.hasOwn(tourPlans(), goal)) return `Unknown goal "${goal}". Valid goals: ${Object.keys(tourPlans()).join(', ')}.`;
       return createPortfolioTour(goal as TourGoal, router);
     },
   });
@@ -534,7 +550,7 @@ function articleHeading(area: ArticleArea, heading: string): HTMLElement | null 
   const root = articleRoot(area);
   if (!root) return null;
   return [...root.querySelectorAll<HTMLElement>('h1, h2')]
-    .find((el) => cleanText(el.textContent).toLocaleLowerCase() === heading.toLocaleLowerCase()) ?? null;
+    .find((el) => cleanText(el.textContent).toLocaleLowerCase() === headingText(heading).toLocaleLowerCase()) ?? null;
 }
 
 function visibleCitation(): string {
@@ -558,7 +574,7 @@ function pageOverview(area: ArticleArea): string {
     .filter((link) => !link.closest('.site-footer'))
     .map((link) => ({ label: cleanText(link.textContent), url: link.href }))
     .filter((link) => link.label && !seenLinks.has(link.url) && seenLinks.add(link.url));
-  const sections = config.sections.map(({ id, heading, description }) => ({ id, heading, description }));
+  const sections = config.sections.map(({ id, heading, description }) => ({ id, heading: headingText(heading), description }));
 
   return JSON.stringify({
     page: area,
@@ -713,8 +729,8 @@ function registerArticleTools(area: ArticleArea, signal: AbortSignal): void {
           throwIfCancelled(executionSignal);
           const copyButton = articleRoot('research')?.querySelector<HTMLButtonElement>('.bibtex-copy');
           if (copyButton) {
-            copyButton.textContent = 'Copied';
-            window.setTimeout(() => { copyButton.textContent = 'Copy'; }, 1600);
+            copyButton.textContent = tr('Copied', '已复制');
+            window.setTimeout(() => { copyButton.textContent = tr('Copy', '复制'); }, 1600);
           }
           return 'Copied the visible BibTeX citation to the clipboard.';
         },

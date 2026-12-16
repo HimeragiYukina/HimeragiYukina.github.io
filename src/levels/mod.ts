@@ -5,6 +5,7 @@
  * real media — official Arknights / Slay the Spire content used in a
  * non-commercial fan mod, credited below.
  */
+import { tr, headingText } from '../i18n';
 import { Router } from '../router';
 import { makeArticleLevel } from './article';
 // WebP encodes of the mod art (PNG originals kept alongside, unbundled)
@@ -28,12 +29,12 @@ export const STEAM_URL = 'https://steamcommunity.com/sharedfiles/filedetails/?id
 const GITHUB_URL = 'https://github.com/HimeragiYukina/mizuki-mod-sts';
 
 // hero slideshow: the Workshop preview, then the in-game captures
-const SLIDES: { src: string; caption: string; cls?: string }[] = [
-  { src: previewUrl, caption: 'Mizuki — official Arknights artwork © Hypergryph, the mod\'s Workshop preview', cls: 'slide-preview' },
-  { src: shotSelect, caption: 'Character select — Mizuki · Slay the Spire © Mega Crit' },
-  { src: shotCombat, caption: 'Combat — stacking Nervous Impairment toward a detonation · © Mega Crit' },
-  { src: shotCards, caption: 'A spread of the rare cards · © Mega Crit / Hypergryph' },
-  { src: shotCardView, caption: 'Single-card view — a card and its keyword tooltips · © Mega Crit / Hypergryph' },
+const SLIDES: { src: string; caption: string; captionZh: string; cls?: string }[] = [
+  { src: previewUrl, captionZh: '水月 · 模组创意工坊预览图，使用《明日方舟》官方立绘 © 鹰角网络', caption: 'Mizuki — official Arknights artwork © Hypergryph, the mod\'s Workshop preview', cls: 'slide-preview' },
+  { src: shotSelect, captionZh: '角色选择界面 · 水月 · 《杀戮尖塔》© Mega Crit', caption: 'Character select — Mizuki · Slay the Spire © Mega Crit' },
+  { src: shotCombat, captionZh: '战斗界面 · 叠加神经损伤，直至爆发 © Mega Crit', caption: 'Combat — stacking Nervous Impairment toward a detonation · © Mega Crit' },
+  { src: shotCards, captionZh: '稀有卡牌一览 © Mega Crit / 鹰角网络', caption: 'A spread of the rare cards · © Mega Crit / Hypergryph' },
+  { src: shotCardView, captionZh: '单张卡牌及关键词说明 © Mega Crit / 鹰角网络', caption: 'Single-card view — a card and its keyword tooltips · © Mega Crit / Hypergryph' },
 ];
 
 interface FeaturedCard {
@@ -41,8 +42,10 @@ interface FeaturedCard {
   zh: string;
   cost: string;
   type: string;
+  typeZh: string;
   rare: boolean;
   text: string;
+  textZh: string;
   art: string;
 }
 
@@ -50,27 +53,33 @@ interface FeaturedCard {
 // see the repo for exact tuning
 const CARDS: FeaturedCard[] = [
   {
-    name: 'Exaltation', zh: '升格', cost: '3', type: 'Power · Rare', rare: true, art: artExaltation,
+    name: 'Exaltation', zh: '升格', cost: '3', type: 'Power · Rare', typeZh: '能力 · 稀有', rare: true, art: artExaltation,
+    textZh: '每回合开始时，获得<b>力量</b>，自身受到<b>神经损伤</b>。力量自有代价。',
     text: 'At the start of each turn, gain <b>Strength</b> — and <b>Nervous Impairment</b> with it. Power at a price.',
   },
   {
-    name: 'Cognitive Filter', zh: '认知滤镜', cost: '2', type: 'Attack · Rare', rare: true, art: artCognitiveFilter,
+    name: 'Cognitive Filter', zh: '认知滤镜', cost: '2', type: 'Attack · Rare', typeZh: '攻击 · 稀有', rare: true, art: artCognitiveFilter,
+    textZh: '自身的<b>神经损伤</b>层数越高，这一击造成的伤害就越高。<b>消耗。</b>',
     text: 'A finisher that hits harder for every stack of <b>Nervous Impairment</b> you carry. <b>Exhaust.</b>',
   },
   {
-    name: 'Dream', zh: '梦境', cost: '0', type: 'Skill · Uncommon', rare: false, art: artDream,
+    name: 'Dream', zh: '梦境', cost: '0', type: 'Skill · Uncommon', typeZh: '技能 · 罕见', rare: false, art: artDream,
+    textZh: '自身受到<b>神经损伤</b>，获得<b>格挡</b>。若有<b>希望</b>，消耗 1 点希望并获得额外格挡。大海给予庇护，也索取代价。<b>消耗。</b>',
     text: 'Gain <b>Block</b> — and <b>Nervous Impairment</b> with it. The sea shelters, and the sea takes. <b>Exhaust.</b>',
   },
   {
-    name: 'Price of Peace', zh: '息潮的代价', cost: '1', type: 'Power · Rare', rare: true, art: artPriceOfPeace,
+    name: 'Price of Peace', zh: '息潮的代价', cost: '1', type: 'Power · Rare', typeZh: '能力 · 稀有', rare: true, art: artPriceOfPeace,
+    textZh: '每打出一张牌，对所有敌人造成<b>神经损伤</b>。回合开始时，失去 1 点能量。<b>虚无。</b>',
     text: 'Every card you play applies <b>Nervous Impairment</b> to ALL enemies — but the tide taxes your energy each turn. <b>Ethereal.</b>',
   },
   {
-    name: 'Feed', zh: '进食', cost: '1', type: 'Skill · Basic', rare: false, art: artFeed,
+    name: 'Feed', zh: '进食', cost: '1', type: 'Skill · Basic', typeZh: '技能 · 基础', rare: false, art: artFeed,
+    textZh: '将<b>希望</b>转化为等量的<b>再生</b>。<b>消耗。</b>',
     text: 'Convert your <b>Hope</b> into that much <b>Regen</b>. <b>Exhaust.</b>',
   },
   {
-    name: 'CRT', zh: '老式显像器', cost: '1', type: 'Skill · Uncommon', rare: false, art: artCRT,
+    name: 'CRT', zh: '老式显像器', cost: '1', type: 'Skill · Uncommon', typeZh: '技能 · 罕见', rare: false, art: artCRT,
+    textZh: '重放本回合打出的上一张牌。<b>虚无。消耗。</b>老式显像器还记得。',
     text: 'Replay the last card you played. <b>Ethereal. Exhaust.</b> An old monitor remembers.',
   },
 ];
@@ -78,109 +87,101 @@ const CARDS: FeaturedCard[] = [
 export function makeModLevel(router: Router) {
   return makeArticleLevel(router, 'mods', 'MODS', (inner) => {
     inner.innerHTML = `
-      <h1>Mizuki Mod</h1>
-      <p class="abstract"><b>Mizuki</b>, the operator from <em>Arknights</em>, joins <em>Slay the Spire</em> as a
-        playable character — themed around the Integrated Strategies expedition <em>Mizuki &amp; Caerula Arbor</em>.</p>
+      <h1>${headingText('Mizuki Mod')}</h1>
+      <p class="abstract">${tr(`<b>Mizuki</b>, the operator from <em>Arknights</em>, joins <em>Slay the Spire</em> as a
+        playable character — themed around the Integrated Strategies expedition <em>Mizuki &amp; Caerula Arbor</em>.`, `《明日方舟》干员<b>水月</b>作为可玩角色加入《杀戮尖塔》。模组以集成战略主题「水月与深蓝之树」为蓝本。`)}</p>
       <div class="rule"></div>
 
       <figure class="mod-hero mod-slides">
         <div class="slide-frame">
-          ${SLIDES.map((s, i) => `<img class="${s.cls ?? ''}${i === 0 ? ' active' : ''}" src="${s.src}" alt="${s.caption}" ${i > 0 ? 'loading="lazy"' : ''}>`).join('')}
-          <button class="slide-nav slide-prev" type="button" aria-label="previous slide">‹</button>
-          <button class="slide-nav slide-next" type="button" aria-label="next slide">›</button>
+          ${SLIDES.map((s, i) => `<img class="${s.cls ?? ''}${i === 0 ? ' active' : ''}" src="${s.src}" alt="${tr(s.caption, s.captionZh)}" ${i > 0 ? 'loading="lazy"' : ''}>`).join('')}
+          <button class="slide-nav slide-prev" type="button" aria-label="${tr(`previous slide`, `上一张`)}">‹</button>
+          <button class="slide-nav slide-next" type="button" aria-label="${tr(`next slide`, `下一张`)}">›</button>
           <div class="slide-dots">
-            ${SLIDES.map((_, i) => `<button class="slide-dot${i === 0 ? ' active' : ''}" type="button" data-slide="${i}" aria-label="slide ${i + 1}"></button>`).join('')}
+            ${SLIDES.map((_, i) => `<button class="slide-dot${i === 0 ? ' active' : ''}" type="button" data-slide="${i}" aria-label="${tr(`slide ${i + 1}`, `第 ${i + 1} 张`)}"></button>`).join('')}
           </div>
         </div>
-        <figcaption class="credit" data-slide-caption>${SLIDES[0].caption}</figcaption>
+        <figcaption class="credit" data-slide-caption>${tr(SLIDES[0].caption, SLIDES[0].captionZh)}</figcaption>
       </figure>
 
       <div class="article-links mod-links">
-        <a href="${STEAM_URL}" target="_blank" rel="noopener">STEAM WORKSHOP</a>
-        <a href="${GITHUB_URL}" target="_blank" rel="noopener">SOURCE ON GITHUB</a>
+        <a href="${STEAM_URL}" target="_blank" rel="noopener">${tr(`STEAM WORKSHOP`, `Steam 创意工坊`)}</a>
+        <a href="${GITHUB_URL}" target="_blank" rel="noopener">${tr(`SOURCE ON GITHUB`, `GitHub 源码`)}</a>
       </div>
 
       <div class="stat-row" style="justify-content:center">
-        <div class="stat"><b>78</b><span>CARDS</span></div>
-        <div class="stat"><b>9</b><span>RELICS</span></div>
-        <div class="stat"><b>5</b><span>POTIONS</span></div>
-        <div class="stat"><b>2</b><span>LANGUAGES</span></div>
-        <div class="stat"><b>Spine</b><span>ANIMATED SPRITE</span></div>
+        <div class="stat"><b>78</b><span>${tr(`CARDS`, `卡牌`)}</span></div>
+        <div class="stat"><b>9</b><span>${tr(`RELICS`, `遗物`)}</span></div>
+        <div class="stat"><b>5</b><span>${tr(`POTIONS`, `药水`)}</span></div>
+        <div class="stat"><b>2</b><span>${tr(`LANGUAGES`, `支持语言`)}</span></div>
+        <div class="stat"><b>Spine</b><span>${tr(`ANIMATED SPRITE`, `角色动画`)}</span></div>
       </div>
 
       <section>
-        <h2>NOW ON STEAM WORKSHOP</h2>
-        <p>The mod is live — play it via the <a href="${STEAM_URL}" target="_blank" rel="noopener">Steam Workshop</a>
+        <h2>${headingText('NOW ON STEAM WORKSHOP')}</h2>
+        <p>${tr(`The mod is live — play it via the <a href="${STEAM_URL}" target="_blank" rel="noopener">Steam Workshop</a>
           (recommended — <b>ModTheSpire</b>, <b>BaseMod</b> and <b>StSLib</b> subscribe automatically as
-          dependencies), or build from source on <a href="${GITHUB_URL}" target="_blank" rel="noopener">GitHub</a>.</p>
+          dependencies), or build from source on <a href="${GITHUB_URL}" target="_blank" rel="noopener">GitHub</a>.`, `模组已发布，推荐在 <a href="${STEAM_URL}" target="_blank" rel="noopener">Steam 创意工坊</a>订阅。系统会自动订阅所需的前置模组 <b>ModTheSpire</b>、<b>BaseMod</b> 和 <b>StSLib</b>。你也可以从 <a href="${GITHUB_URL}" target="_blank" rel="noopener">GitHub</a> 获取源码，自行构建。`)}</p>
       </section>
 
       <section>
-        <h2>THE MECHANIC — NERVOUS IMPAIRMENT</h2>
-        <p>
-          The whole character orbits one custom debuff: <b>Nervous Impairment</b> stacks quietly on enemies (and,
+        <h2>${headingText('THE MECHANIC — NERVOUS IMPAIRMENT')}</h2>
+        <p>${tr(`The whole character orbits one custom debuff: <b>Nervous Impairment</b> stacks quietly on enemies (and,
           if you are careless, on you). At <b>10 stacks it bursts and resets</b>, giving the bearer 1 <b>Frenzy</b> —
           and each Frenzy gained burns HP equal to <b>10× its current Frenzy stacks</b> (10, 20, 30…). A monster is
           stunned only the <em>first</em> time it gains Frenzy, a deliberate design choice so bosses can't be
           stun-locked. Because many of Mizuki's strongest cards inflict NI on <em>himself</em>, self-affliction
-          builds (see <em>Reflection</em>) are a genuine risk-reward axis rather than a gimmick.
-        </p>
-        <p>
-          Around it: <b>Hope</b>, an accumulating resource that cards convert into damage, Block, Regen or gold —
+          builds (see <em>Reflection</em>) are a genuine risk-reward axis rather than a gimmick.`, `水月的核心机制是一种独特的负面效果，叫作<b>神经损伤</b>。它会在敌人身上逐渐叠加，一不小心也会积累在自己身上。<b>叠至 10 层时，神经损伤爆发并清零</b>，使目标获得 1 层<b>癫狂</b>。每次获得癫狂，目标都会失去等同于<b>当前癫狂层数 × 10</b> 的生命值（10、20、30……）。怪物只有在<em>首次</em>获得癫狂时才会陷入<b>眩晕</b>，以免首领持续眩晕。水月的许多强力卡牌也会使<em>自身</em>受到神经损伤。选择以「倒影」为代表的自伤流派，就得时刻权衡风险与收益。`)}</p>
+        <p>${tr(`Around it: <b>Hope</b>, an accumulating resource that cards convert into damage, Block, Regen or gold —
           hoard it or spend it; and <b>Regen</b>, healing that ticks down each turn, giving Mizuki a survival
-          style distinct from pure Block.
-        </p>
+          style distinct from pure Block.`, `<b>希望</b>是一种可积攒的资源。你可以留待后用，也可以通过卡牌将其转化为伤害、格挡、再生或金币。<b>再生</b>每回合恢复生命值，层数逐回合递减，让水月在格挡之外多了一种生存手段。`)}</p>
       </section>
 
       <section>
-        <h2>FEATURED CARDS</h2>
+        <h2>${headingText('FEATURED CARDS')}</h2>
         <div class="sts-cards"></div>
-        <p class="credit">Card artwork from the mod — official <em>Arknights</em> content © Hypergryph;
-          card frames and UI © Mega Crit (<em>Slay the Spire</em>).</p>
+        <p class="credit">${tr(`Card artwork from the mod — official <em>Arknights</em> content © Hypergryph;
+          card frames and UI © Mega Crit (<em>Slay the Spire</em>).`, `卡图取自模组，使用《明日方舟》官方美术素材 © 鹰角网络。卡框及界面 © Mega Crit（《杀戮尖塔》）。`)}</p>
       </section>
 
       <section>
-        <h2>THE CARD POOL</h2>
-        <p>
-          <b>78 cards</b> — 72 in the standard reward pool plus 6 special spawn-only cards generated by other
+        <h2>${headingText('THE CARD POOL')}</h2>
+        <p>${tr(`<b>78 cards</b> — 72 in the standard reward pool plus 6 special spawn-only cards generated by other
           cards. The pool is at full base-character size (a base Spire character ships ~73–75), with every
           archetype gap closed: X-cost AoE (<em>Noise</em>), an exhaust finisher (<em>Cognitive Filter</em>),
           block-scaling (<em>Crystal</em>), multi-hit, a growing attack, NI and Hope engine powers, and
-          Strength ramp (<em>Exaltation</em>).
-        </p>
+          Strength ramp (<em>Exaltation</em>).`, `共 <b>78 张卡牌</b>，其中 72 张可通过常规奖励获得，另有 6 张特殊牌只能由其他卡牌生成。卡池规模与原版角色相当（每名角色约有 73 至 75 张牌），涵盖多种玩法，包括 X 费群体攻击「噪声」、带有「消耗」效果的终结技「认知滤镜」、伤害等于当前格挡值的「晶体」、多段攻击、成长型攻击，以及持续积累神经损伤或希望的能力牌和逐回合提升力量的「升格」。`)}</p>
         <table class="mod-table">
           <thead>
-            <tr><th>Type</th><th>Basic</th><th>Common</th><th>Uncommon</th><th>Rare</th><th>Special</th><th>Total</th></tr>
+            <tr><th>${tr(`Type`, `类型`)}</th><th>${tr(`Basic`, `基础`)}</th><th>${tr(`Common`, `普通`)}</th><th>${tr(`Uncommon`, `罕见`)}</th><th>${tr(`Rare`, `稀有`)}</th><th>${tr(`Special`, `特殊`)}</th><th>${tr(`Total`, `合计`)}</th></tr>
           </thead>
           <tbody>
-            <tr><td>Attack</td><td>1</td><td>10</td><td>11</td><td>4</td><td>0</td><td><b>26</b></td></tr>
-            <tr><td>Skill</td><td>3</td><td>7</td><td>16</td><td>6</td><td>4</td><td><b>36</b></td></tr>
-            <tr><td>Power</td><td>0</td><td>0</td><td>7</td><td>7</td><td>2</td><td><b>16</b></td></tr>
-            <tr><td><b>Total</b></td><td><b>4</b></td><td><b>17</b></td><td><b>34</b></td><td><b>17</b></td><td><b>6</b></td><td><b>78</b></td></tr>
+            <tr><td>${tr(`Attack`, `攻击`)}</td><td>1</td><td>10</td><td>11</td><td>4</td><td>0</td><td><b>26</b></td></tr>
+            <tr><td>${tr(`Skill`, `技能`)}</td><td>3</td><td>7</td><td>16</td><td>6</td><td>4</td><td><b>36</b></td></tr>
+            <tr><td>${tr(`Power`, `能力`)}</td><td>0</td><td>0</td><td>7</td><td>7</td><td>2</td><td><b>16</b></td></tr>
+            <tr><td><b>${tr(`Total`, `合计`)}</b></td><td><b>4</b></td><td><b>17</b></td><td><b>34</b></td><td><b>17</b></td><td><b>6</b></td><td><b>78</b></td></tr>
           </tbody>
         </table>
       </section>
 
       <section>
-        <h2>NOTABLE RELICS</h2>
+        <h2>${headingText('NOTABLE RELICS')}</h2>
         <ul class="relic-list">
-          <li><img class="relic-icon" src="${relicMarionette}" alt=""><span><b>Marionette</b> — enemies lose extra HP whenever their Nervous Impairment detonates.</span></li>
-          <li><img class="relic-icon" src="${relicCaerulaHeart}" alt=""><span><b>Caerula Heart</b> — +1 energy every turn… but the sea taxes you with NI at the start of each combat.</span></li>
-          <li><img class="relic-icon" src="${relicCaerulaArbor}" alt=""><span><b>Caerula Arbor</b> — finish a fight untouched and the tree rewards you with max HP and a vial of the affliction itself.</span></li>
+          <li><img class="relic-icon" src="${relicMarionette}" alt=""><span>${tr(`<b>Marionette</b> — enemies lose extra HP whenever their Nervous Impairment detonates.`, `<b>悬丝傀儡</b>：敌人的神经损伤爆发时，该敌人额外损失生命值。`)}</span></li>
+          <li><img class="relic-icon" src="${relicCaerulaHeart}" alt=""><span>${tr(`<b>Caerula Heart</b> — +1 energy every turn… but the sea taxes you with NI at the start of each combat.`, `<b>深蓝之心</b>：每回合开始时获得 1 点额外能量，但每场战斗开始时，你都会受到神经损伤。`)}</span></li>
+          <li><img class="relic-icon" src="${relicCaerulaArbor}" alt=""><span>${tr(`<b>Caerula Arbor</b> — finish a fight untouched and the tree rewards you with max HP and a vial of the affliction itself.`, `<b>深蓝之树</b>：拾取时获得一瓶「神经损伤试剂」。战斗胜利时，若当前生命值不低于战斗开始时的生命值，则提高最大生命值。`)}</span></li>
         </ul>
-        <p>All 9 relics are modeled on the biological curios of <em>Mizuki &amp; Caerula Arbor</em>.</p>
+        <p>${tr(`All 9 relics are modeled on the biological curios of <em>Mizuki &amp; Caerula Arbor</em>.`, `全部 9 件遗物均以「水月与深蓝之树」中的生物类收藏品为原型。`)}</p>
       </section>
 
       <section>
-        <h2>COPYRIGHT</h2>
-        <p class="mod-disclaimer">
-          <em>Arknights</em> and the character Mizuki are the property of <b>Hypergryph</b>;
+        <h2>${headingText('COPYRIGHT')}</h2>
+        <p class="mod-disclaimer">${tr(`<em>Arknights</em> and the character Mizuki are the property of <b>Hypergryph</b>;
           <em>Slay the Spire</em> and its card frames are the property of <b>Mega Crit</b>.
           All artwork shown on this page is official Arknights / Slay the Spire content, used in a
           <b>non-commercial fan mod</b> that is unaffiliated with Hypergryph or Mega Crit.
           The mod's code is MIT-licensed (© Alchyr for the BasicMod template; © Yunhao Luo for the
-          Mizuki mod) — the systems, mechanics and card design are mine; the art is theirs.
-        </p>
+          Mizuki mod) — the systems, mechanics and card design are mine; the art is theirs.`, `《明日方舟》及角色水月归<b>鹰角网络</b>所有，《杀戮尖塔》及其卡框归 <b>Mega Crit</b> 所有。本页展示的美术素材均来自这两款游戏的官方作品，仅用于此<b>非商业同人模组</b>。本模组与鹰角网络及 Mega Crit 均无隶属关系。代码采用 MIT 许可证（BasicMod 模板 © Alchyr，水月模组 © Yunhao Luo）。系统、机制和卡牌由我设计，美术素材的版权归原权利人所有。`)}</p>
       </section>
     `;
 
@@ -191,10 +192,10 @@ export function makeModLevel(router: Router) {
       el.className = 'sts-card' + (cd.rare ? ' rare' : '');
       el.innerHTML = `
         <div class="cost">${cd.cost}</div>
-        <div class="c-name">${cd.name} · ${cd.zh}</div>
-        <div class="c-type">${cd.type}</div>
-        <img class="c-art" src="${cd.art}" alt="${cd.name} card art" loading="lazy" width="250" height="190">
-        <div class="c-text">${cd.text}</div>
+        <div class="c-name">${tr(cd.name + ' · ' + cd.zh, cd.zh)}</div>
+        <div class="c-type">${tr(cd.type, cd.typeZh)}</div>
+        <img class="c-art" src="${cd.art}" alt="${tr(`${cd.name} card art`, `「${cd.zh}」卡图`)}" loading="lazy" width="250" height="190">
+        <div class="c-text">${tr(cd.text, cd.textZh)}</div>
       `;
       holder.appendChild(el);
     }
@@ -211,7 +212,7 @@ export function makeModLevel(router: Router) {
       idx = (i + SLIDES.length) % SLIDES.length;
       slides.forEach((el, n) => el.classList.toggle('active', n === idx));
       dots.forEach((el, n) => el.classList.toggle('active', n === idx));
-      caption.textContent = SLIDES[idx].caption;
+      caption.textContent = slides[idx].alt;
     };
     let timer = 0;
     const restart = () => {

@@ -131,11 +131,106 @@ try {
   assert.equal((await page.$$('#portfolio-tour')).length, 1, 'portfolio tour was not rendered');
   console.log('checked visible tour');
 
+  // Compare the same elements before and after switching back to English.
+  const fontStyles = selector => page.$$eval(selector, elements => elements.map(el => {
+    const style = getComputedStyle(el);
+    return [style.fontFamily, style.letterSpacing, style.fontStyle];
+  }));
+  const checkChineseUI = async selector => {
+    const styles = await fontStyles(selector);
+    assert.ok(styles.length, selector + ' is missing');
+    for (const [family] of styles) assert.match(family, /Microsoft YaHei UI/, selector);
+  };
+  const homeFonts = await fontStyles('.hud-hint, .hud-name small, .pl-name');
+  // Both the menu and WebMCP must update the same live UI and persisted setting.
+  await page.click('[data-lang-toggle]');
+  await page.click('[data-lang="zh"]');
+  assert.equal(await page.$eval('html', el => el.lang), 'zh-CN');
+  assert.equal(await page.$eval('#portfolio-tour h2', el => el.textContent), '技术评审导览');
+  await checkChineseUI('.hud-hint, .hud-name small, .pl-name, #portfolio-tour small');
+  await page.reload();
+  await waitForToolCount('home');
+  assert.equal(await page.$eval('[data-lang-code]', el => el.textContent), '中');
+  assert.match(await call('get-about-me'), /人工智能研究员/);
+  await call('set-language', { language: 'en' });
+
+  assert.deepEqual(await fontStyles('.hud-hint, .hud-name small, .pl-name'), homeFonts);
+  const labels = {
+    projects: '.video-card .credit',
+    research: '.bibtex-copy, .badge',
+    mods: '.c-type, .mod-table th',
+    zine: '.zine-credit',
+    about: '.webmcp-tool-group h3, .photo-card .credit',
+  };
+  const titles = { projects: '流体模拟', research: '研究', mods: '水月模组', zine: '实验诗', about: '关于' };
   const results = { home: EXPECTED.home.length };
   for (const area of ['projects', 'research', 'mods', 'zine', 'about']) {
     await goToArea(area);
     await waitForToolCount(area);
     await assertRoute(area);
+    const original = await page.title();
+    const fontSelector = labels[area] + ', .site-footer, .article code, .zine-paper pre';
+    const englishFonts = await fontStyles(fontSelector);
+    if (area === 'mods') await page.$eval('.slide-next', el => el.click());
+    await call('set-language', { language: 'zh' });
+    await checkChineseUI(labels[area]);
+    for (const [family] of await fontStyles('.article code, .zine-mono')) {
+      assert.match(family, /^Consolas/);
+    }
+    if (area === 'zine') {
+      const rows = await page.$$eval('.zine-mono', diagrams => diagrams.map(diagram => {
+        const walker = document.createTreeWalker(diagram, NodeFilter.SHOW_TEXT);
+        const positions = [];
+        const range = document.createRange();
+        while (walker.nextNode()) {
+          const node = walker.currentNode;
+          for (const match of node.data.matchAll(/[*├└┬│]/g)) {
+            range.setStart(node, match.index);
+            range.setEnd(node, match.index + 1);
+            positions.push(range.getBoundingClientRect().left);
+          }
+        }
+        return positions;
+      }));
+      const [stars, tree] = rows;
+      const right = Math.max(...stars);
+      assert.equal(stars.filter(x => Math.abs(x - right) < 1).length, 14);
+      const columns = [];
+      for (const left of tree) if (!columns.some(x => Math.abs(left - x) < 1)) columns.push(left);
+      assert.equal(columns.length, 3, 'behavior tree branches must align');
+    }
+    await page.setViewport({ width: 390, height: 844 });
+    // The top bar measures available space on the next animation frame.
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    const clipped = await page.evaluate(() =>
+      [...document.querySelectorAll('.article h1, .abstract, .mod-table, .hud-avatar, [data-lang-toggle]')]
+        .filter(el => el.getBoundingClientRect().right > innerWidth + 1)
+        .map(el => el.className));
+    assert.deepEqual(clipped, [], area + ' overflows the mobile viewport');
+    await page.setViewport({ width: 1280, height: 800 });
+    assert.equal(await page.$eval('h1', el => el.textContent), titles[area]);
+    assert.ok((await page.title()).includes(titles[area]));
+    assert.equal(await page.$eval('[data-lang-code]', el => el.textContent), '中');
+    assert.equal(await page.$eval('.lang-opt[aria-checked="true"]', el => el.dataset.lang), 'zh');
+    assert.match(await page.$eval('.abstract', el => el.textContent), /[一-龥]/);
+    assert.match(await page.$eval('.site-footer', el => el.textContent), /授权/);
+    const overview = JSON.parse(await call('get-page-overview'));
+    for (const section of overview.sections) {
+      assert.match(section.heading, /[一-龥]/);
+      assert.match(await call('focus-page-section', { section: section.id }), /^Focused/);
+    }
+    if (area === 'mods') assert.match(await page.$eval('[data-slide-caption]', el => el.textContent), /角色选择/);
+    if (area === 'zine') assert.match(await call('read-zine-piece', { piece: 'intro' }), /实验诗/);
+    if (area === 'projects') assert.match(await call('get-fluid-simulation'), /求解器/);
+    if (area === 'research') assert.match(await call('get-citation'), /Catching and Throwing/);
+    if (area === 'about') assert.match(await call('get-photography-captions'), /芝加哥/);
+    await call('set-language', { language: 'en' });
+    assert.equal(await page.title(), original);
+    assert.deepEqual(await fontStyles(fontSelector), englishFonts, area + ' English font styles changed');
+    assert.equal(await page.$eval('[data-lang-code]', el => el.textContent), 'EN');
     results[area] = EXPECTED[area].length;
     console.log(`checked ${area}`);
 

@@ -20,7 +20,7 @@ const FINGER_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(FINGER_SVG)}
 
 export class HomeLevel implements Level {
   id = 'home';
-  banner = 'CREPUSCULUM DREAM';
+  get banner() { return t('banner'); }
 
   world: World | null = null; // persists across mounts so the hero stays put
   private comp: Compositor | null = null;
@@ -88,7 +88,7 @@ export class HomeLevel implements Level {
       <div class="hud-prompt"><span class="key">E</span><span class="label"></span></div>
       <div class="touch-controls">
         <div class="joystick"><div class="joystick-knob"></div></div>
-        <button class="touch-interact" type="button" aria-label="interact">✦</button>
+        <button class="touch-interact" type="button" data-i18n-aria="interact" aria-label="${t('interact')}">✦</button>
       </div>
       <footer class="home-footer">
         <span>© 2026 Yunhao Luo</span>
@@ -448,7 +448,7 @@ export class HomeLevel implements Level {
       .join('\n        ');
     el.innerHTML = `
       <div class="travel-box">
-        <button class="travel-x" type="button" aria-label="close">×</button>
+        <button class="travel-x" type="button" data-i18n-aria="close" aria-label="${t('close')}">×</button>
         <h2 data-i18n="travel.title">${t('travel.title')}</h2>
         <p class="flavor" data-i18n="travel.flavor">${t('travel.flavor')}</p>
         ${items}

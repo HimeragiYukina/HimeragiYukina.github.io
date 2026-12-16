@@ -6,7 +6,7 @@
  */
 import { Router } from '../router';
 import { POIS } from '../engine/world';
-import { t, tPoi, getLang, setLang, LANGS, langShort, htmlLangOf, onLangChange } from '../i18n';
+import { t, tr, tPoi, getLang, setLang, LANGS, langShort, htmlLangOf, onLangChange } from '../i18n';
 import { revealAboutMe } from '../content/aboutMe';
 // 160px WebP of the avatar (the 700px original stays alongside, unbundled) —
 // it renders at ~50 CSS px, so this saves half a megabyte on every page
@@ -56,10 +56,10 @@ export function buildTopBar(router: Router, currentId: string): HTMLElement {
   bar.innerHTML = `
     <div class="tb-row tb-row1">
       <div class="tb-id">
-        <img class="hud-avatar" src="${avatarUrl}" alt="Mizuki from Arknights — avatar of Yunhao Luo" title="Mizuki © Hypergryph · avatar artwork by QuAn_, freely usable with the artist's permission">
+        <img class="hud-avatar" src="${avatarUrl}" alt="">
         <div class="tb-name-fold"><div class="hud-name">YUNHAO LUO<small data-i18n="title">${t('title')}</small></div></div>
       </div>
-      <nav class="tb-map" aria-label="site map">
+      <nav class="tb-map" data-i18n-aria="map" aria-label="${t('map')}">
         ${areas.map((a) => {
           // Home remains actionable while current so it can refresh the world;
           // other current-page landmarks stay inert.
@@ -189,15 +189,20 @@ export function buildTopBar(router: Router, currentId: string): HTMLElement {
   select.querySelectorAll<HTMLElement>('.lang-opt').forEach((o) =>
     o.addEventListener('click', () => {
       setLang(o.dataset.lang as ReturnType<typeof getLang>);
-      code.textContent = langShort();
-      code.setAttribute('lang', htmlLangOf()); // 中 renders with the CJK serif fallback
-      // the accessible name must keep containing the visible code (a11y:
-      // label-content-name-mismatch)
-      langToggle.setAttribute('aria-label', `${langShort()} — select language / 选择语言`);
       lang.close();
     }),
   );
-  markActive();
+  const updateIdentity = () => {
+    const avatar = bar.querySelector<HTMLImageElement>('.hud-avatar')!;
+    avatar.alt = tr('Mizuki from Arknights — avatar of Yunhao Luo', 'Yunhao Luo 的头像：《明日方舟》干员水月');
+    avatar.title = tr("Mizuki © Hypergryph · avatar artwork by QuAn_, freely usable with the artist's permission",
+      '水月 © 鹰角网络 · 头像由 QuAn_ 绘制，画师已授权自由使用');
+    markActive();
+    code.textContent = langShort();
+    code.lang = htmlLangOf();
+    langToggle.setAttribute('aria-label', `${langShort()} — select language / 选择语言`);
+  };
+  updateIdentity();
 
   // site-map "More" dropdown: overflowing nav items collapse into it
   const map = bar.querySelector<HTMLElement>('.tb-map')!;
@@ -383,6 +388,7 @@ export function buildTopBar(router: Router, currentId: string): HTMLElement {
   window.addEventListener('resize', onWinResize);
   const offLang = onLangChange(() => {
     if (!bar.isConnected) return offLang();
+    updateIdentity();
     requestAnimationFrame(layoutMap); // after refreshChrome has rewritten labels
   });
   // the initial layout may measure with fallback fonts; re-run once the real

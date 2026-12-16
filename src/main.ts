@@ -1,4 +1,5 @@
 import './style.css';
+import { updatePageMetadata } from './metadata';
 import { Router } from './router';
 import { HomeLevel } from './levels/home';
 import { makeFluidLevel } from './levels/fluid';
@@ -48,6 +49,9 @@ router.register(makeZineLevel(router));
 initWebMCP(router, home);
 
 // a language switch rewrites the currently-mounted UI chrome in place
-onLangChange(() => refreshChrome());
+onLangChange(() => {
+  refreshChrome();
+  updatePageMetadata(router.current?.id ?? 'home');
+});
 
 void router.go(router.idFromHash(), false);

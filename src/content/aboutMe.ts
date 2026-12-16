@@ -1,3 +1,5 @@
+import { getLang } from '../i18n';
+
 /**
  * The "About Me" bio — single source of truth shared by the About page
  * (rendered as HTML) and the WebMCP `get-about-me` tool (plain text). Living
@@ -5,7 +7,7 @@
  */
 
 /** Paragraphs of the bio, as HTML (bold + in-site links). */
-export const ABOUT_ME_HTML: string[] = [
+const ABOUT_ME_HTML: string[] = [
   `I am <b>Yunhao Luo</b>, an AI researcher at Huawei Canada's Web Technology Lab. I previously
    researched real-time GPU fluid simulation at Ubisoft La Forge and hold an M.Sc. in Computer
    Science from McGill University, where my thesis work on physically simulated hand control
@@ -18,8 +20,17 @@ export const ABOUT_ME_HTML: string[] = [
    development (<a href="#/mods">Mods</a>).`,
 ];
 
+const ABOUT_ME_ZH = [
+  `我是 <b>Yunhao Luo</b>，现任华为加拿大 Web 技术实验室人工智能研究员。此前，我在育碧 La Forge 研究实时 GPU 流体模拟。我在麦吉尔大学获得计算机科学硕士学位，硕士论文研究的是基于物理仿真的人手运动控制。该研究在 MIG 2021 上获得最佳报告奖。`,
+  `目前，我主要研究 <b>Agentic Web</b>，关注 AI 智能体如何代表用户与网站交互。我的研究方向包括 Web 智能体、网站生成，以及支持智能体调用网站功能的新兴 Web 标准。我也长期从事角色动画、物理仿真和实时渲染方面的研究。这里收录了我的部分作品，包括在育碧蒙特利尔工作室开发的实时 GPU 液体模拟器（<a href="#/projects">项目</a>）、我以第一作者身份发表的论文（<a href="#/research">研究</a>）和独立游戏开发作品（<a href="#/mods">模组</a>）。`,
+];
+
+export function aboutMeHtml(): string[] {
+  return getLang() === 'zh' ? ABOUT_ME_ZH : ABOUT_ME_HTML;
+}
+
 /** The same bio as plain text (tags stripped, whitespace collapsed). */
-export const ABOUT_ME_TEXT: string = ABOUT_ME_HTML.map((p) =>
+export const aboutMeText = () => aboutMeHtml().map((p) =>
   p.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(),
 ).join('\n\n');
 

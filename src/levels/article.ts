@@ -2,7 +2,7 @@
 import { Level, Router } from '../router';
 import { Backdrop } from '../engine/backdrop';
 import { buildTopBar } from './topbar';
-import { t } from '../i18n';
+import { t, tr, onLangChange } from '../i18n';
 
 export function makeArticleLevel(
   router: Router,
@@ -10,7 +10,7 @@ export function makeArticleLevel(
   banner: string,
   render: (inner: HTMLElement) => void,
 ): Level {
-  let rootEl: HTMLElement | null = null;
+  let unsubscribe: (() => void) | undefined;
   let escHandler: ((e: KeyboardEvent) => void) | null = null;
   let backdrop: Backdrop | null = null;
   return {
@@ -30,24 +30,42 @@ export function makeArticleLevel(
       back.addEventListener('click', () => void router.go('home'));
       const inner = document.createElement('div');
       inner.className = 'article-body';
-      render(inner);
-      // site-wide credit footer — copyright, the split license, and the
-      // avatar artist permission and the underlying character attribution
-      const footer = document.createElement('footer');
-      footer.className = 'site-footer';
-      footer.innerHTML = `
-        <span>© 2026 Yunhao Luo</span>
-        <span>Code <a href="https://opensource.org/license/mit" target="_blank" rel="noopener">MIT</a> ·
-          Content <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a></span>
-        <span>Mizuki © Hypergryph · avatar art by <a href="https://www.pixiv.net/en/users/6657532" target="_blank" rel="noopener">QuAn_</a>, freely usable with the artist's permission</span>
-      `;
-      inner.appendChild(footer);
+      const renderBody = () => {
+        render(inner);
+        // site-wide credit footer — copyright, the split license, and the
+        // avatar artist permission and the underlying character attribution
+        const footer = document.createElement('footer');
+        footer.className = 'site-footer';
+        footer.innerHTML = `
+          <span>© 2026 Yunhao Luo</span>
+          <span>${tr('Code', '代码')} <a href="https://opensource.org/license/mit" target="_blank" rel="noopener">MIT</a> ·
+            ${tr('Content', '内容')} <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a></span>
+          <span>${tr('Mizuki © Hypergryph · avatar art by ', '水月 © 鹰角网络 · 头像绘制：')}<a href="https://www.pixiv.net/en/users/6657532" target="_blank" rel="noopener">QuAn_</a>${tr(", freely usable with the artist's permission", '，画师已授权自由使用')}</span>
+        `;
+        inner.appendChild(footer);
+      };
+      renderBody();
+      unsubscribe = onLangChange(() => {
+        const videos = [...inner.querySelectorAll('video')];
+        const slide = inner.querySelector<HTMLElement>('.slide-dot.active')?.dataset.slide;
+        // Keep the reader near the same section as paragraph lengths change.
+        const selector = 'h1, h2, .zine-part, figure, .site-footer';
+        const anchors = [...inner.querySelectorAll(selector)];
+        const index = anchors.reduce((last, el, i) => el.getBoundingClientRect().top <= root.clientHeight / 3 ? i : last, -1);
+        const offset = anchors[index]?.getBoundingClientRect().top;
+        renderBody();
+        inner.querySelectorAll('video').forEach((video, i) => {
+          video.replaceWith(videos[i]);
+        });
+        if (slide) inner.querySelector<HTMLElement>(`[data-slide="${slide}"]`)?.click();
+        if (offset !== undefined) root.scrollTop += inner.querySelectorAll(selector)[index].getBoundingClientRect().top - offset;
+      });
       root.appendChild(inner);
       stage.appendChild(root);
       stage.appendChild(back);
       // shared top bar: identity, site map (current page inert) and links
       stage.appendChild(buildTopBar(router, id));
-      rootEl = root;
+
       escHandler = (e: KeyboardEvent) => {
         if (e.key === 'Escape') void router.go('home');
       };
@@ -58,7 +76,7 @@ export function makeArticleLevel(
       escHandler = null;
       backdrop?.dispose();
       backdrop = null;
-      rootEl = null;
+      unsubscribe?.();
     },
   };
 }
