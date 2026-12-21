@@ -30,7 +30,7 @@ const GITHUB_URL = 'https://github.com/HimeragiYukina/mizuki-mod-sts';
 
 // hero slideshow: the Workshop preview, then the in-game captures
 const SLIDES: { src: string; caption: string; captionZh: string; cls?: string }[] = [
-  { src: previewUrl, captionZh: '水月 · 模组创意工坊预览图，使用《明日方舟》官方立绘 © 鹰角网络', caption: 'Mizuki — official Arknights artwork © Hypergryph, the mod\'s Workshop preview', cls: 'slide-preview' },
+  { src: previewUrl, captionZh: '水月 ·《明日方舟》官方立绘 © 鹰角网络', caption: 'Mizuki — official Arknights artwork © Hypergryph', cls: 'slide-preview' },
   { src: shotSelect, captionZh: '角色选择界面 · 水月 · 《杀戮尖塔》© Mega Crit', caption: 'Character select — Mizuki · Slay the Spire © Mega Crit' },
   { src: shotCombat, captionZh: '战斗界面 · 叠加神经损伤，直至爆发 © Mega Crit', caption: 'Combat — stacking Nervous Impairment toward a detonation · © Mega Crit' },
   { src: shotCards, captionZh: '稀有卡牌一览 © Mega Crit / 鹰角网络', caption: 'A spread of the rare cards · © Mega Crit / Hypergryph' },
@@ -53,7 +53,7 @@ interface FeaturedCard {
 // see the repo for exact tuning
 const CARDS: FeaturedCard[] = [
   {
-    name: 'Exaltation', zh: '升格', cost: '3', type: 'Power · Rare', typeZh: '能力 · 稀有', rare: true, art: artExaltation,
+    name: 'Exaltation', zh: '升格', cost: '2', type: 'Power · Rare', typeZh: '能力 · 稀有', rare: true, art: artExaltation,
     textZh: '每回合开始时，获得<b>力量</b>，自身受到<b>神经损伤</b>。力量自有代价。',
     text: 'At the start of each turn, gain <b>Strength</b> — and <b>Nervous Impairment</b> with it. Power at a price.',
   },
@@ -74,8 +74,8 @@ const CARDS: FeaturedCard[] = [
   },
   {
     name: 'Feed', zh: '进食', cost: '1', type: 'Skill · Basic', typeZh: '技能 · 基础', rare: false, art: artFeed,
-    textZh: '将<b>希望</b>转化为等量的<b>再生</b>。<b>消耗。</b>',
-    text: 'Convert your <b>Hope</b> into that much <b>Regen</b>. <b>Exhaust.</b>',
+    textZh: '将至多 3 点<b>希望</b>转化为等量的<b>再生</b>，升级后上限为 5 点。<b>消耗。</b>',
+    text: 'Convert up to 3 <b>Hope</b> into an equal amount of <b>Regen</b> (5 when upgraded). <b>Exhaust.</b>',
   },
   {
     name: 'CRT', zh: '老式显像器', cost: '1', type: 'Skill · Uncommon', typeZh: '技能 · 罕见', rare: false, art: artCRT,
@@ -88,8 +88,9 @@ export function makeModLevel(router: Router) {
   return makeArticleLevel(router, 'mods', 'MODS', (inner) => {
     inner.innerHTML = `
       <h1>${headingText('Mizuki Mod')}</h1>
+      ${tr('', '<p class="mod-tagline">百万大C降临尖塔！</p>')}
       <p class="abstract">${tr(`<b>Mizuki</b>, the operator from <em>Arknights</em>, joins <em>Slay the Spire</em> as a
-        playable character — themed around the Integrated Strategies expedition <em>Mizuki &amp; Caerula Arbor</em>.`, `《明日方舟》干员<b>水月</b>作为可玩角色加入《杀戮尖塔》。模组以集成战略主题「水月与深蓝之树」为蓝本。`)}</p>
+        playable character — themed around the Integrated Strategies expedition <em>Mizuki &amp; Caerula Arbor</em>.`, `来自《明日方舟》的干员<b>水月</b>，作为可选角色加入《杀戮尖塔》！<br>模组以集成战略「水月与深蓝之树」为主题。`)}</p>
       <div class="rule"></div>
 
       <figure class="mod-hero mod-slides">
@@ -122,6 +123,7 @@ export function makeModLevel(router: Router) {
         <p>${tr(`The mod is live — play it via the <a href="${STEAM_URL}" target="_blank" rel="noopener">Steam Workshop</a>
           (recommended — <b>ModTheSpire</b>, <b>BaseMod</b> and <b>StSLib</b> subscribe automatically as
           dependencies), or build from source on <a href="${GITHUB_URL}" target="_blank" rel="noopener">GitHub</a>.`, `模组已发布，推荐在 <a href="${STEAM_URL}" target="_blank" rel="noopener">Steam 创意工坊</a>订阅。系统会自动订阅所需的前置模组 <b>ModTheSpire</b>、<b>BaseMod</b> 和 <b>StSLib</b>。你也可以从 <a href="${GITHUB_URL}" target="_blank" rel="noopener">GitHub</a> 获取源码，自行构建。`)}</p>
+        <p>${tr(`In the main menu, go to <b>Mods → Mizuki Mod（水月） → Config</b> and enable <b>Disable mod content for other characters</b> to keep other characters from obtaining Mizuki’s cards through Prismatic Shard, Foreign Influence, or the Diverse modifier. This setting is off by default and takes effect immediately. Relics, potions, and events are always exclusive to Mizuki.`, `在主菜单中选择 <b>Mods → Mizuki Mod（水月） → Config</b>，即可打开模组设置。开启「<b>禁止其他角色获得本模组内容</b>」后，其他角色将无法通过彩虹碎片、异邦熏染、多彩等途径获得水月的卡牌。该选项默认关闭，修改后立即生效。遗物、药水与事件始终为水月专属，不受此选项影响。`)}</p>
       </section>
 
       <section>
@@ -130,8 +132,8 @@ export function makeModLevel(router: Router) {
           if you are careless, on you). At <b>10 stacks it bursts and resets</b>, giving the bearer 1 <b>Frenzy</b> —
           and each Frenzy gained burns HP equal to <b>10× its current Frenzy stacks</b> (10, 20, 30…). A monster is
           stunned only the <em>first</em> time it gains Frenzy, a deliberate design choice so bosses can't be
-          stun-locked. Because many of Mizuki's strongest cards inflict NI on <em>himself</em>, self-affliction
-          builds (see <em>Reflection</em>) are a genuine risk-reward axis rather than a gimmick.`, `水月的核心机制是一种独特的负面效果，叫作<b>神经损伤</b>。它会在敌人身上逐渐叠加，一不小心也会积累在自己身上。<b>叠至 10 层时，神经损伤爆发并清零</b>，使目标获得 1 层<b>癫狂</b>。每次获得癫狂，目标都会失去等同于<b>当前癫狂层数 × 10</b> 的生命值（10、20、30……）。怪物只有在<em>首次</em>获得癫狂时才会陷入<b>眩晕</b>，以免首领持续眩晕。水月的许多强力卡牌也会使<em>自身</em>受到神经损伤。选择以「倒影」为代表的自伤流派，就得时刻权衡风险与收益。`)}</p>
+          stun-locked. Stunned targets cannot accumulate Nervous Impairment. Because many of Mizuki's strongest cards inflict NI on <em>himself</em>, self-affliction
+          builds (see <em>Reflection</em>) are a genuine risk-reward axis rather than a gimmick.`, `水月的核心机制是一种独特的负面效果，叫作<b>神经损伤</b>。它会在敌人身上逐渐叠加，一不小心也会积累在自己身上。<b>叠至 10 层时，神经损伤爆发并清零</b>，使目标获得 1 层<b>癫狂</b>。每次获得癫狂，目标都会失去等同于<b>当前癫狂层数 × 10</b> 的生命值（10、20、30……）。怪物只有在<em>首次</em>获得癫狂时才会陷入<b>眩晕</b>。被眩晕的目标不会累积神经损伤。水月的许多强力卡牌也会使<em>自身</em>受到神经损伤。选择以「倒影」为代表的自伤流派，就得时刻权衡风险与收益。`)}</p>
         <p>${tr(`Around it: <b>Hope</b>, an accumulating resource that cards convert into damage, Block, Regen or gold —
           hoard it or spend it; and <b>Regen</b>, healing that ticks down each turn, giving Mizuki a survival
           style distinct from pure Block.`, `<b>希望</b>是一种可积攒的资源。你可以留待后用，也可以通过卡牌将其转化为伤害、格挡、再生或金币。<b>再生</b>每回合恢复生命值，层数逐回合递减，让水月在格挡之外多了一种生存手段。`)}</p>
@@ -146,11 +148,10 @@ export function makeModLevel(router: Router) {
 
       <section>
         <h2>${headingText('THE CARD POOL')}</h2>
-        <p>${tr(`<b>78 cards</b> — 72 in the standard reward pool plus 6 special spawn-only cards generated by other
-          cards. The pool is at full base-character size (a base Spire character ships ~73–75), with every
+        <p>${tr(`<b>78 cards</b> — 72 obtainable cards and 6 generated cards. The pool is at full base-character size (a base Spire character ships ~73–75), with every
           archetype gap closed: X-cost AoE (<em>Noise</em>), an exhaust finisher (<em>Cognitive Filter</em>),
           block-scaling (<em>Crystal</em>), multi-hit, a growing attack, NI and Hope engine powers, and
-          Strength ramp (<em>Exaltation</em>).`, `共 <b>78 张卡牌</b>，其中 72 张可通过常规奖励获得，另有 6 张特殊牌只能由其他卡牌生成。卡池规模与原版角色相当（每名角色约有 73 至 75 张牌），涵盖多种玩法，包括 X 费群体攻击「噪声」、带有「消耗」效果的终结技「认知滤镜」、伤害等于当前格挡值的「晶体」、多段攻击、成长型攻击，以及持续积累神经损伤或希望的能力牌和逐回合提升力量的「升格」。`)}</p>
+          Strength ramp (<em>Exaltation</em>).`, `共 <b>78 张卡牌</b>，包括 72 张可获取卡牌和 6 张衍生卡。卡池规模与原版角色相当（每名角色约有 73 至 75 张牌），涵盖多种玩法，包括 X 费群体攻击「噪声」、带有「消耗」效果的终结技「认知滤镜」、伤害等于当前格挡值的「晶体」、多段攻击、成长型攻击，以及持续积累神经损伤或希望的能力牌和逐回合提升力量的「升格」。`)}</p>
         <table class="mod-table">
           <thead>
             <tr><th>${tr(`Type`, `类型`)}</th><th>${tr(`Basic`, `基础`)}</th><th>${tr(`Common`, `普通`)}</th><th>${tr(`Uncommon`, `罕见`)}</th><th>${tr(`Rare`, `稀有`)}</th><th>${tr(`Special`, `特殊`)}</th><th>${tr(`Total`, `合计`)}</th></tr>
@@ -169,9 +170,9 @@ export function makeModLevel(router: Router) {
         <ul class="relic-list">
           <li><img class="relic-icon" src="${relicMarionette}" alt=""><span>${tr(`<b>Marionette</b> — enemies lose extra HP whenever their Nervous Impairment detonates.`, `<b>悬丝傀儡</b>：敌人的神经损伤爆发时，该敌人额外损失生命值。`)}</span></li>
           <li><img class="relic-icon" src="${relicCaerulaHeart}" alt=""><span>${tr(`<b>Caerula Heart</b> — +1 energy every turn… but the sea taxes you with NI at the start of each combat.`, `<b>深蓝之心</b>：每回合开始时获得 1 点额外能量，但每场战斗开始时，你都会受到神经损伤。`)}</span></li>
-          <li><img class="relic-icon" src="${relicCaerulaArbor}" alt=""><span>${tr(`<b>Caerula Arbor</b> — finish a fight untouched and the tree rewards you with max HP and a vial of the affliction itself.`, `<b>深蓝之树</b>：拾取时获得一瓶「神经损伤试剂」。战斗胜利时，若当前生命值不低于战斗开始时的生命值，则提高最大生命值。`)}</span></li>
+          <li><img class="relic-icon" src="${relicCaerulaArbor}" alt=""><span>${tr(`<b>Caerula Arbor</b> — gain a Nervous Impairment Reagent on pickup. If you win a fight with at least as much HP as you started with, gain max HP.`, `<b>深蓝之树</b>：拾取时获得一瓶「神经损伤试剂」。战斗胜利时，若当前生命值不低于战斗开始时的生命值，则提高最大生命值。`)}</span></li>
         </ul>
-        <p>${tr(`All 9 relics are modeled on the biological curios of <em>Mizuki &amp; Caerula Arbor</em>.`, `全部 9 件遗物均以「水月与深蓝之树」中的生物类收藏品为原型。`)}</p>
+        <p>${tr(`All 9 relics are modeled on the biological curios of <em>Mizuki &amp; Caerula Arbor</em>.`, `全部 9 件遗物均以「水月与深蓝之树」中的生物制品陈设为原型。`)}</p>
       </section>
 
       <section>

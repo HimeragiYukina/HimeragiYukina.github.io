@@ -1675,6 +1675,15 @@ body { background: transparent; }
 .sts-card.rare .cost { background: radial-gradient(circle at 35% 30%, #ffe08a, #96691f 65%, #4a330c); border-color: #ffe9ad; }
 
 /* ---------- mods page: hero preview, pool table, copyright ---------- */
+.article .mod-tagline {
+  margin: 0 0 12px;
+  text-align: center;
+  font-family: var(--display);
+  font-size: clamp(20px, 3vw, 22px);
+  letter-spacing: 0.06em;
+  color: #f0d890;
+  animation: emerge 1.2s ease 0.4s backwards;
+}
 .mod-hero {
   margin: 0 0 14px;
   border-radius: 14px;
