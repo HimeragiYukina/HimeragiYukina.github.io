@@ -241,9 +241,20 @@ body { background: transparent; }
   pointer-events: none;
   opacity: 0;
   z-index: 55;
-  transition: opacity 0.8s ease;
 }
-#banner.show { opacity: 1; }
+/* Start revealing the map 0.15s into the title's 0.4s fade-out. */
+.home-intro #banner { animation: home-title 2.8s ease both; }
+@keyframes home-title {
+  0%, 85.714%, 100% { opacity: 0; }
+  28.571%, 71.429% { opacity: 1; }
+}
+.home-intro .poi-label, .home-intro .hud-prompt.show {
+  animation: reveal-landmarks .65s ease 2.15s backwards;
+}
+@keyframes reveal-landmarks {
+  from { opacity: 0; visibility: hidden; }
+  to { opacity: 1; visibility: visible; }
+}
 #banner-text {
   font-family: var(--display);
   font-size: clamp(26px, 4.4vw, 54px);
@@ -873,7 +884,7 @@ body { background: transparent; }
   text-shadow: 0 1px 3px #000;
   white-space: nowrap;
 }
-/* always-on landmark labels */
+/* landmark labels */
 .poi-label {
   position: absolute;
   transform: translate(calc(-50% + var(--pin-shift-x, 0px)), calc(-100% + var(--pin-shift-y, 0px)));

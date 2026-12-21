@@ -17,7 +17,7 @@ export class Router {
   private bannerEl: HTMLElement;
   private bannerText: HTMLElement;
   private navigating = false;
-  private bannerTimer: number | undefined;
+  private intro?: AbortController;
   private changeListeners: ((id: string) => void)[] = [];
 
   constructor() {
@@ -59,7 +59,7 @@ export class Router {
       return true;
     }
     this.navigating = true;
-    this.hideBanner();
+    this.finishIntro();
 
     // fade to black
     this.fader.classList.remove('clear');
@@ -77,27 +77,33 @@ export class Router {
     this.current = next;
     if (pushHash && location.hash !== hash) history.pushState(null, '', hash);
     next.mount(this.stage);
+    if (next.id === 'home') this.showBanner(next.banner);
     updatePageMetadata(next.id);
     for (const cb of this.changeListeners) cb(next.id);
 
     await wait(60);
     this.fader.classList.add('clear');
-    // only the home world gets the fading area banner; sub-levels announce
-    // themselves with their own emerging titles
-    if (next.id === 'home') this.showBanner(next.banner);
     this.navigating = false;
     return true;
   }
 
   private showBanner(text: string): void {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     this.bannerText.textContent = text;
-    this.bannerEl.classList.add('show');
-    window.clearTimeout(this.bannerTimer);
-    this.bannerTimer = window.setTimeout(() => this.hideBanner(), 2400);
+    this.intro = new AbortController();
+    const options = { capture: true, signal: this.intro.signal };
+    const finish = () => this.finishIntro();
+    window.addEventListener('pointerdown', finish, options);
+    window.addEventListener('keydown', finish, options);
+    this.bannerEl.addEventListener('animationend', finish, options);
+    this.bannerEl.parentElement!.classList.add('home-intro');
   }
 
-  private hideBanner(): void {
-    this.bannerEl.classList.remove('show');
+  finishIntro(): void {
+    if (!this.intro) return;
+    this.intro.abort();
+    this.intro = undefined;
+    this.bannerEl.parentElement!.classList.remove('home-intro');
   }
 }
 

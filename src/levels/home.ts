@@ -160,7 +160,7 @@ export class HomeLevel implements Level {
     this.prompt = hud.querySelector('.hud-prompt')!;
     this.promptLabel = hud.querySelector('.hud-prompt .label')!;
     this.wireTouch(hud);
-    // every landmark carries a floating label at all times
+    // Keep labels laid out even while the opening title is visible.
     this.labels = POIS.map((poi) => {
       const el = document.createElement('div');
       el.className = 'poi-label';
@@ -556,6 +556,7 @@ export class HomeLevel implements Level {
     const p = POIS.find((q) => q.id === poiId);
     if (!p) return `Unknown landmark "${poiId}".`;
     if (signal?.aborted) throw signal.reason ?? new DOMException('The walk was cancelled.', 'AbortError');
+    this.router.finishIntro();
     const world = this.world!;
     const stop = () => world.cancelPath(false);
     signal?.addEventListener('abort', stop, { once: true });
