@@ -12,13 +12,13 @@ function tpacTalk(): string {
     <section class="research-talk">
       <h2>${headingText('TALKS & PRESENTATIONS')}</h2>
       <article class="item-card" data-talk="tpac-2026-webmcp">
-        <div class="talk-meta">
+        <div class="research-meta">
           <strong>W3C TPAC 2026</strong>
           <time datetime="2026-10-28T09:00:00Z">${tr('28 October 2026', '2026 年 10 月 28 日')}</time>
         </div>
         <h3 class="ic-title">${tr(TPAC_TITLE, '扩展 WebMCP：工具生成、智能体集成与生态发展')}</h3>
-        ${tr('', `<p class="talk-original" lang="en">${TPAC_TITLE}</p>`)}
-        <p class="talk-chair"><span data-author>Yunhao Luo</span>${tr(' and ', '、')}<span data-author>Wei Fang</span> · <span data-affiliation>${tr('Huawei Canada', '华为加拿大')}</span><br>
+        ${tr('', `<p class="research-original" lang="en">${TPAC_TITLE}</p>`)}
+        <p class="research-byline"><span data-author>Yunhao Luo</span>${tr(' and ', '、')}<span data-author>Wei Fang</span> · <span data-affiliation>${tr('Huawei Canada', '华为加拿大')}</span><br>
           ${tr('Breakout session chaired by ', '分组讨论 · 主持人：')}<span data-chair>Yunhao Luo</span></p>
         <figure class="ic-teaser-fig">
           <a href="${agentLoop}" target="_blank" rel="noopener" aria-label="${tr('Open full-size agent loop diagram in a new tab', '在新标签页中查看智能体循环原图')}">
@@ -73,6 +73,7 @@ export const BIBTEX = `@inproceedings{10.1145/3487983.3488300,
 export interface Publication {
   title: string;
   authors: string[];
+  affiliations: number[];
   venue: string;
   year: number;
   doi: string;
@@ -89,6 +90,7 @@ export const PUBLICATIONS: Publication[] = [
   {
     title: 'Catching and Throwing Control of a Physically Simulated Hand',
     authors: ['Yunhao Luo', 'Kaixiang Xie', 'Sheldon Andrews', 'Paul G. Kry'],
+    affiliations: [1, 1, 2, 1],
     venue: 'Proceedings of the 14th ACM SIGGRAPH Conference on Motion, Interaction and Games',
     year: 2021,
     doi: '10.1145/3487983.3488300',
@@ -105,6 +107,7 @@ export const PUBLICATIONS: Publication[] = [
 
 export function makePapersLevel(router: Router) {
   return makeArticleLevel(router, 'research', 'RESEARCH', (inner) => {
+    const citationOpen = inner.querySelector('details.bibtex')?.hasAttribute('open');
     const paper = PUBLICATIONS[0];
     const p = {
       ...paper,
@@ -122,10 +125,18 @@ export function makePapersLevel(router: Router) {
 
       <section>
         <h2>${headingText('PUBLICATIONS')}</h2>
-        <div class="item-card" data-publication>
-          <div class="ic-title">${p.title}</div>
-          <p><em>${p.authors.join(', ')}</em></p>
-          <div class="ic-type">${p.venue}${tr(', ', '，')}${p.year}</div>
+        <article class="item-card" data-publication>
+          <div class="research-meta">
+            <strong title="${p.venue}">ACM SIGGRAPH MIG</strong>
+            <time datetime="${p.year}">${p.year}</time>
+          </div>
+          <h3 class="ic-title">${p.title}</h3>
+          ${tr('', `<p class="research-original" lang="en">${paper.title}</p>`)}
+          <p class="research-byline">
+            ${p.authors.map((name, i) => `<span class="research-author"><span data-author>${name}</span><sup>${paper.affiliations[i]}</sup></span>`).join(tr(', ', '、'))}<br>
+            <sup>1</sup> <span data-affiliation>${tr('McGill University', '麦吉尔大学')}</span> ·
+            <sup>2</sup> <span data-affiliation>${tr('École de technologie supérieure (ÉTS Montréal)', '蒙特利尔高等技术学院（ÉTS Montréal）')}</span>
+          </p>
           ${p.award ? (p.awardUrl
             ? `<a class="badge" href="${p.awardUrl}" target="_blank" rel="noopener">🏆 ${p.award}</a>`
             : `<span class="badge">🏆 ${p.award}</span>`) : ''}
@@ -140,22 +151,14 @@ export function makePapersLevel(router: Router) {
               p.doi.replace(/([/.])/g, '$1<wbr>')
             }</a>
           </div>
-        </div>
-      </section>
-
-      <section>
-        <h2>${headingText('CITE')}</h2>
-        <div class="bibtex">
-          <button class="bibtex-copy" type="button">${tr(`Copy`, `复制`)}</button>
-          <pre><code>${BIBTEX.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code></pre>
-        </div>
-      </section>
-
-      <section>
-        <h2>${headingText('COLLABORATION')}</h2>
-        <ul>
-          <li>${tr(`This work was conducted with Kaixiang Xie, Sheldon Andrews (ÉTS Montréal), and Paul G. Kry (McGill University).`, `本研究与 Kaixiang Xie、Sheldon Andrews（蒙特利尔高等技术学院，ÉTS Montréal）及 Paul G. Kry（麦吉尔大学）合作完成。`)}</li>
-        </ul>
+          <div class="citation-row">
+            <details class="bibtex"${citationOpen ? ' open' : ''}>
+              <summary>${headingText('CITE')} · BibTeX</summary>
+              <pre><code>${BIBTEX.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code></pre>
+            </details>
+            <button class="bibtex-copy" type="button" aria-live="polite">${tr('Copy BibTeX', '复制 BibTeX')}</button>
+          </div>
+        </article>
       </section>
     `;
 
@@ -168,7 +171,7 @@ export function makePapersLevel(router: Router) {
       } catch {
         copyBtn.textContent = tr('Copy failed', '复制失败');
       }
-      setTimeout(() => { copyBtn.textContent = tr('Copy', '复制'); }, 1600);
+      setTimeout(() => { copyBtn.textContent = tr('Copy BibTeX', '复制 BibTeX'); }, 1600);
     });
   });
 }

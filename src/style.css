@@ -931,6 +931,15 @@ body { background: transparent; }
   margin-right: 6px;
   box-shadow: 0 0 10px rgba(207,201,184,0.4);
 }
+.hud.has-touch .hud-prompt .key {
+  border-radius: 50%;
+  color: #ffe9b0;
+  background: rgba(16, 13, 12, 0.65);
+  border: 1px solid rgba(255,220,150,0.5);
+  padding: 0;
+  width: 1.5em;
+  line-height: 1.5;
+}
 .hud-prompt .label {
   font-family: var(--display);
   font-size: calc(13 * var(--text-unit));
@@ -1290,13 +1299,20 @@ body { background: transparent; }
   letter-spacing: 0.1em;
   color: #e6e1d3;
 }
-.article .item-card .ic-type {
-  font-size: 16px;
-  font-style: italic;
-  color: var(--gold);
-  margin: 0 0 10px;
+.research .article-body > section + section { margin-top: 56px; }
+.research .article-body > section > h2 {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 18px;
 }
-.research-talk .talk-meta {
+.research .article-body > section > h2::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, rgba(201,169,89,0.5), transparent);
+}
+.research-meta {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -1308,21 +1324,26 @@ body { background: transparent; }
   font-size: 14px;
   color: var(--ink-dim);
 }
-.talk-meta strong { font-family: var(--display); color: var(--gold); letter-spacing: 0.06em; }
-.research-talk .item-card .ic-title {
+.research-meta strong { font-family: var(--display); color: var(--gold); letter-spacing: 0.06em; }
+.research .item-card .ic-title {
+  font-size: clamp(18px, 2vw, 21px);
+  margin: 0;
   line-height: 1.45;
   letter-spacing: 0.04em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.research-talk .talk-original { font-size: 14px; line-height: 1.4; margin: 4px 0 0; color: var(--ink-dim); }
-.research-talk .talk-chair { font-size: 14px; color: var(--gold); margin-top: 6px; }
-.research-talk .ic-teaser-fig { margin-bottom: 16px; }
+.research .research-original { font-size: 14px; line-height: 1.4; margin: 4px 0 0; color: var(--ink-dim); }
+.research .research-byline { font-size: 14px; color: var(--gold); margin: 10px 0 8px; }
+.research-byline sup { font-size: 0.75em; line-height: 0; }
+.research-author { display: inline-block; }
+.research .badge { max-width: 100%; letter-spacing: 0.08em; }
+.research .ic-teaser-fig { margin-bottom: 16px; }
 .research-talk .ic-teaser-fig a { display: block; border: none; cursor: zoom-in; }
 .research-talk .ic-teaser-fig .ic-teaser { padding: 0; background-color: #f8f8f8; }
-.research-talk .article-links a:first-child { color: var(--soul); border-color: currentColor; }
+.research .article-links a:first-child { color: var(--soul); border-color: currentColor; }
 @media (max-width: 520px) {
-  .research-talk .item-card { padding: 16px; }
+  .research .item-card { padding: 16px; }
 }
 /* photography wall on the about page — casual, scattered polaroids in
    liquid-glass frames (no backdrop-filter needed over the flat article
@@ -1556,6 +1577,38 @@ body { background: transparent; }
   cursor: default;
 }
 .tb-map a.here { cursor: pointer; }
+
+/* Keep the original highlights and fade back to normal glass at 1.3 radii. */
+.hud .top-bar .sunlit {
+  --glass-dim: radial-gradient(ellipse var(--sun-spot),
+    rgb(72 32 13 / 72%) 25%,
+    rgb(72 32 13 / 66%) 75%,
+    rgb(10 12 18 / 42%) 130%) border-box;
+  text-shadow: 0 1px 2px rgb(20 5 3 / 90%), 0 0 5px rgb(20 5 3 / 65%);
+}
+/* The menus already have absolute positioning. Leave the compact Home
+   glyph (::before) and the More arrow (::after) available to their buttons. */
+.hud .top-bar .sunlit:is(.tb-id, .tb-map-item, .tb-more-btn, .glass-icon) {
+  position: relative;
+}
+.hud .top-bar .sunlit:not(.tb-more-btn)::after,
+.hud .top-bar .sunlit.tb-more-btn::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(ellipse var(--sun-spot),
+    rgb(255 221 157 / 62%) 0%, rgb(255 181 82 / 32%) 70%, transparent 130%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.hud .tb-map .sunlit.here {
+  color: #ffe6a6;
+}
 
 .article-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .article-links a {
@@ -1809,17 +1862,27 @@ body { background: transparent; }
 }
 
 /* BibTeX citation block (research page) — a dark code panel with a copy button */
-.bibtex {
+.citation-row {
   position: relative;
-  margin: 14px 0;
+  margin-top: 20px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(201,169,89,0.3);
+}
+.bibtex summary {
+  cursor: pointer;
+  color: #e6e1d3;
+  font-size: 14px;
+  line-height: 1.5;
+  padding: 6px 104px 6px 0;
+}
+.bibtex summary::marker { color: var(--gold); }
+.bibtex summary:hover { color: var(--soul); }
+.bibtex pre {
+  margin: 10px 0 0;
   border-radius: 10px;
   border: 1px solid rgba(255,255,255,0.16);
   background: rgba(6, 9, 14, 0.66);
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 6px 22px rgba(0,0,0,0.45);
-  overflow: hidden;
-}
-.bibtex pre {
-  margin: 0;
   padding: 16px 18px;
   overflow-x: auto;
   font-family: 'SFMono-Regular', 'Consolas', 'Menlo', monospace;
@@ -1830,7 +1893,7 @@ body { background: transparent; }
 }
 .bibtex-copy {
   position: absolute;
-  top: 8px; right: 8px;
+  top: 10px; right: 0;
   z-index: 1;
   font-family: var(--display);
   font-size: 11px;

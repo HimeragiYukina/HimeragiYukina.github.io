@@ -168,7 +168,6 @@ const HEADINGS_ZH: Record<string, string> = {
   "TALKS & PRESENTATIONS": '学术报告',
   "PUBLICATIONS": '学术论文',
   "CITE": '引用格式',
-  "COLLABORATION": '合作研究',
   "Mizuki Mod": '水月模组',
   "NOW ON STEAM WORKSHOP": '已上架 Steam 创意工坊',
   "THE MECHANIC — NERVOUS IMPAIRMENT": '核心机制：神经损伤',

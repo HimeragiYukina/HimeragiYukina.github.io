@@ -83,6 +83,7 @@ interface PageSection {
   heading: string;
   description: string;
   descriptionZh: string;
+  parent?: string;
 }
 interface PageContext {
   label: string;
@@ -119,8 +120,7 @@ const PAGE_CONTEXTS: Record<ArticleArea, PageContext> = {
       { id: 'overview', heading: 'Research', description: 'research overview', descriptionZh: '研究概况' },
       { id: 'talks', heading: 'TALKS & PRESENTATIONS', description: 'W3C TPAC 2026 WebMCP breakout', descriptionZh: 'W3C TPAC 2026 WebMCP 分组讨论' },
       { id: 'publications', heading: 'PUBLICATIONS', description: 'MIG 2021 paper', descriptionZh: 'MIG 2021 论文' },
-      { id: 'cite', heading: 'CITE', description: 'BibTeX citation', descriptionZh: 'BibTeX 引用格式' },
-      { id: 'collaboration', heading: 'COLLABORATION', description: 'collaboration statement', descriptionZh: '科研合作方向' },
+      { id: 'cite', heading: 'CITE', parent: 'publications', description: 'MIG paper BibTeX', descriptionZh: '论文的 BibTeX 引用格式' },
     ],
   },
   mods: {
@@ -173,11 +173,11 @@ function tourPlans(): Record<TourGoal, TourPlan> {
     },
     'research-collaborator': {
       title: tr('Research collaboration tour', '科研合作导览'),
-      introduction: tr('A route through research results, collaboration interests, and related technical foundations.', '了解研究成果、合作意向和相关技术基础。'),
+      introduction: tr('Explore talks, publications, collaborators, and related technical work.', '了解学术报告、论文、合作团队和相关技术工作。'),
       steps: [
         { page: 'research', section: 'talks', label: tr('Explore WebMCP', '了解 WebMCP'), reason: tr('W3C TPAC 2026 breakout and slides', 'W3C TPAC 2026 分组讨论与演示文稿') },
-        { page: 'research', section: 'publications', label: tr('Read the publication', '阅读论文'), reason: tr('Hand control, preprint, and award', '人手运动控制、预印本与奖项') },
-        { page: 'research', section: 'collaboration', label: tr('Explore collaboration', '了解科研合作'), reason: tr('Current questions and collaboration direction', '研究问题与合作方向') },
+        { page: 'research', section: 'publications', label: tr('Read the publication', '阅读论文'), reason: tr('Hand control, coauthors, and affiliations', '人手运动控制、共同作者与所属单位') },
+        { page: 'research', section: 'cite', label: tr('Cite the paper', '引用论文'), reason: tr('View the BibTeX entry for MIG 2021', '查看 MIG 2021 论文的 BibTeX 条目') },
         { page: 'projects', section: 'overview', label: tr('Inspect applied research', '查看应用研究'), reason: tr('Real-time GPU fluid simulation work', '实时 GPU 流体模拟') },
         { page: 'about', section: 'about-me', label: tr('Review the biography', '阅读个人简介'), reason: tr('Research trajectory and current focus', '研究经历与当前方向') },
       ],
@@ -577,8 +577,8 @@ function pageOverview(area: ArticleArea): string {
     .filter((link) => !link.closest('.site-footer'))
     .map((link) => ({ label: cleanText(link.textContent), url: link.href }))
     .filter((link) => link.label && !seenLinks.has(link.url) && seenLinks.add(link.url));
-  const sections = config.sections.map(({ id, heading, description, descriptionZh }) => ({
-    id, heading: headingText(heading), description: tr(description, descriptionZh),
+  const sections = config.sections.map(({ id, heading, description, descriptionZh, parent }) => ({
+    id, parent, heading: headingText(heading), description: tr(description, descriptionZh),
   }));
 
   return JSON.stringify({
@@ -597,11 +597,15 @@ function focusPageSection(area: ArticleArea, sectionId: string): string {
   if (!section) {
     return `Unknown section "${sectionId}" on ${config.label}. Valid sections: ${config.sections.map((candidate) => candidate.id).join(', ')}.`;
   }
-  const heading = articleHeading(area, section.heading);
+  const citation = area === 'research' && sectionId === 'cite'
+    ? articleRoot(area)?.querySelector<HTMLDetailsElement>('[data-publication] details.bibtex')
+    : null;
+  if (citation) citation.open = true;
+  const heading = citation?.querySelector('summary') ?? articleHeading(area, section.heading);
   if (!heading) return `The "${section.heading}" section is not available right now.`;
 
   const intro = sectionId === 'overview' ? articleRoot(area)?.querySelector('.abstract') : null;
-  const target = intro ?? heading.closest('section, .zine-paper') ?? heading;
+  const target = citation ?? intro ?? heading.closest('section, .zine-paper') ?? heading;
   document.querySelectorAll('.webmcp-focus').forEach((el) => el.classList.remove('webmcp-focus'));
   // Anchor the heading, even when the highlighted section spans several screens.
   heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -631,7 +635,7 @@ function registerArticleTools(area: ArticleArea, signal: AbortSignal): void {
     {
       name: 'focus-page-section',
       title: `Focus a ${config.label} section`,
-      description: `Scroll to and briefly highlight a section of ${config.label}.`,
+      description: `Scroll to and briefly highlight a section of ${config.label}.` + (area === 'research' ? ' Selecting cite expands the paper’s BibTeX entry.' : ''),
       inputSchema: {
         type: 'object',
         properties: {
@@ -691,8 +695,8 @@ function registerArticleTools(area: ArticleArea, signal: AbortSignal): void {
             return {
               id: card.dataset.talk,
               title,
-              originalTitle: text('.talk-original') || title,
-              event: text('.talk-meta strong'),
+              originalTitle: text('.research-original') || title,
+              event: text('.research-meta strong'),
               date: card.querySelector('time')?.dateTime,
               authors: [...card.querySelectorAll('[data-author]')].map(author => cleanText(author.textContent)),
               affiliation: text('[data-affiliation]'),
@@ -719,16 +723,17 @@ function registerArticleTools(area: ArticleArea, signal: AbortSignal): void {
           const root = articleRoot('research');
           if (!root) return 'The Research page is not mounted.';
           return JSON.stringify([...root.querySelectorAll<HTMLElement>('[data-publication]')].map((card) => {
-            const venueAndYear = cleanText(card.querySelector('.ic-type')?.textContent);
-            const yearMatch = venueAndYear.match(/[,，]\s*(\d{4})$/);
+            const authors = [...card.querySelectorAll('[data-author]')].map(author => cleanText(author.textContent));
+            const affiliations = [...card.querySelectorAll('[data-affiliation]')].map(el => cleanText(el.textContent));
             const links = [...card.querySelectorAll<HTMLAnchorElement>('.article-links a')]
               .map((link) => ({ label: cleanText(link.textContent), url: link.href }));
             const doiUrl = links.find((link) => link.url.startsWith('https://doi.org/'))?.url;
             return {
               title: cleanText(card.querySelector('.ic-title')?.textContent),
-              authors: cleanText(card.querySelector('p em')?.textContent),
-              venue: yearMatch ? venueAndYear.slice(0, yearMatch.index) : venueAndYear,
-              year: yearMatch ? Number(yearMatch[1]) : null,
+              authors: authors.join(', '),
+              affiliations,
+              venue: card.querySelector<HTMLElement>('.research-meta strong')?.title,
+              year: Number(card.querySelector('time')?.dateTime),
               doi: doiUrl?.replace('https://doi.org/', '') ?? null,
               award: cleanText(card.querySelector('.badge')?.textContent),
               links,
@@ -742,7 +747,7 @@ function registerArticleTools(area: ArticleArea, signal: AbortSignal): void {
       {
         name: 'get-citation',
         title: 'Get BibTeX citation',
-        description: 'Return the complete BibTeX citation without copying it.',
+        description: 'Read the complete BibTeX citation without expanding or copying it.',
         inputSchema: { type: 'object', properties: {}, additionalProperties: false },
         annotations: { readOnlyHint: true, untrustedContentHint: false },
         execute: () => visibleCitation(),
@@ -763,9 +768,9 @@ function registerArticleTools(area: ArticleArea, signal: AbortSignal): void {
           const copyButton = articleRoot('research')?.querySelector<HTMLButtonElement>('.bibtex-copy');
           if (copyButton) {
             copyButton.textContent = tr('Copied', '已复制');
-            window.setTimeout(() => { copyButton.textContent = tr('Copy', '复制'); }, 1600);
+            window.setTimeout(() => { copyButton.textContent = tr('Copy BibTeX', '复制 BibTeX'); }, 1600);
           }
-          return 'Copied the visible BibTeX citation to the clipboard.';
+          return 'Copied the BibTeX citation to the clipboard.';
         },
       },
       signal,

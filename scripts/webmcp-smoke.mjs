@@ -108,6 +108,7 @@ try {
   const navLabels = () => page.$$eval('.tb-map-item', items => items.map(item => item.textContent));
   assert.deepEqual(await navLabels(), ['Home', 'Research', 'Mods', 'Projects', 'Zine', 'About']);
   console.log('checked home');
+  assert.equal(await page.$eval('.hud-prompt .key', el => el.textContent), 'E');
 
   const biographyState = await page.evaluate(async () => {
     const before = {
@@ -183,12 +184,24 @@ try {
       const rect = document.querySelector(sel)?.getBoundingClientRect();
       const bar = document.querySelector('.top-bar').getBoundingClientRect();
       return rect && rect.top >= bar.bottom && rect.top <= bar.bottom + 32 && rect.bottom < innerHeight;
-    }, {}, selector);
+    }, {}, selector).catch(async error => {
+      console.error(selector, await page.evaluate(sel => ({
+        route: location.hash,
+        heading: document.querySelector(sel)?.getBoundingClientRect().top,
+        bar: document.querySelector('.top-bar')?.getBoundingClientRect().bottom,
+        scroll: document.querySelector('.article')?.scrollTop,
+        active: document.querySelector('#portfolio-tour .is-current')?.innerText,
+      }), selector));
+      throw error;
+    });
   };
   const checkResearch = async () => {
     const overview = JSON.parse(await call('get-page-overview'));
     const talk = overview.sections.find(section => section.id === 'talks');
-    assert.ok(talk && overview.sections.some(section => section.id === 'publications'));
+    assert.deepEqual(overview.sections.map(section => section.id), ['overview', 'talks', 'publications', 'cite']);
+    assert.equal(overview.sections.find(section => section.id === 'cite').parent, 'publications');
+    assert.equal((await page.$$('.article-body > section > h2')).length, 2);
+    assert.equal((await page.$$('.article-body > section > article > h3')).length, 2);
     const diagram = await page.$eval('.research-talk figure img', async img => {
       await img.decode();
       return img.alt.length > 0 && img.naturalWidth === 1854 && img.closest('a').href === img.src;
@@ -217,12 +230,18 @@ try {
     const papers = JSON.parse(await call('get-publications'));
     assert.equal(papers.length, 1);
     assert.equal(papers[0].year, 2021);
+    assert.equal(papers[0].authors, 'Yunhao Luo, Kaixiang Xie, Sheldon Andrews, Paul G. Kry');
+    assert.equal(papers[0].affiliations.length, 2);
+    assert.match(papers[0].venue, /ACM SIGGRAPH/);
     assert.equal(papers[0].doi, '10.1145/3487983.3488300');
   };
   const results = { home: EXPECTED.home.length };
   for (const area of ['research', 'mods', 'projects', 'zine', 'about']) {
     if (area === 'research') {
       await call('create-portfolio-tour', { goal: 'technical-reviewer' });
+      // Home tools register during mounting, before the router accepts another trip.
+      await page.waitForSelector('#fader.clear');
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
       await page.click('#portfolio-tour li:nth-child(3) button');
       await checkHeading('section:has([data-publication]) h2');
       await page.click('#portfolio-tour .tour-close');
@@ -231,7 +250,17 @@ try {
     }
     await waitForToolCount(area);
     await assertRoute(area);
-    if (area === 'research') await checkResearch();
+    if (area === 'research') {
+      await checkResearch();
+      assert.match(await call('get-citation'), /^@inproceedings/);
+      assert.equal(await page.$eval('[data-publication] details', el => el.open), false);
+      await call('focus-page-section', { section: 'cite' });
+      assert.equal(await page.$eval('details.bibtex', el => el.open), true);
+      await page.waitForFunction(() => {
+        const rect = document.querySelector('.bibtex summary').getBoundingClientRect();
+        return rect.top >= document.querySelector('.top-bar').getBoundingClientRect().bottom && rect.bottom < innerHeight;
+      });
+    }
     const original = await page.title();
     const fontSelector = labels[area] + ', .site-footer, .article code, .zine-paper pre';
     const englishFonts = await fontStyles(fontSelector);
@@ -270,11 +299,34 @@ try {
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     });
     const clipped = await page.evaluate(() =>
-      [...document.querySelectorAll('.article h1, .abstract, .mod-table, .hud-avatar, [data-lang-toggle], .research-talk a, .research-talk h3')]
+      [...document.querySelectorAll('.article h1, .abstract, .mod-table, .hud-avatar, [data-lang-toggle], .research a, .research h3, .citation-row, .bibtex-copy, .research-byline')]
         .filter(el => el.getBoundingClientRect().right > innerWidth + 1)
         .map(el => el.className));
     assert.deepEqual(clipped, [], area + ' overflows the mobile viewport');
-    if (area === 'research') await checkResearch();
+    if (area === 'research') {
+      assert.equal(await page.$eval('details.bibtex', el => el.open), true);
+      await page.$eval('.bibtex summary', el => el.click());
+      assert.equal(await page.$eval('details.bibtex', el => el.open), false);
+      // Capture both copy paths without overwriting the developer's clipboard.
+      const copies = await page.evaluate(async () => {
+        const writes = [];
+        const button = document.querySelector('.bibtex-copy');
+        Object.defineProperty(navigator.clipboard, 'writeText', {
+          configurable: true,
+          value: async text => { writes.push(text); },
+        });
+        try {
+          button.click();
+          await window.__mcp.call('copy-citation');
+          return { writes, label: button.textContent, open: document.querySelector('details.bibtex').open };
+        } finally {
+          delete navigator.clipboard.writeText;
+        }
+      });
+      const citation = await call('get-citation');
+      assert.deepEqual(copies, { writes: [citation, citation], label: '已复制', open: false });
+      await checkResearch();
+    }
     await page.setViewport({ width: 1280, height: 720 });
     assert.equal(await page.$eval('h1', el => el.textContent), titles[area]);
     assert.ok((await page.title()).includes(titles[area]));
@@ -326,6 +378,39 @@ try {
       assert.ok(piece.length <= 1500, 'read-zine-piece exceeds 1,500 characters');
     }
   }
+
+  assert.equal((await page.$$('.top-bar .sunlit')).length, 0);
+  const mobile = await browser.newPage();
+  await mobile.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+  await mobile.goto(`${BASE}/?mockmcp`, { waitUntil: 'domcontentloaded' });
+  await mobile.waitForSelector('.hud.has-touch .touch-interact', { visible: true });
+  await mobile.evaluate(() => window.__mcp.call('walk-hero-to-landmark', { landmark: 'bonfire' }));
+  await mobile.waitForSelector('.hud-prompt.show');
+  assert.equal(await mobile.$eval('.hud-prompt .key', el => el.textContent), '✦');
+  await mobile.tap('[data-lang-toggle]');
+  await mobile.waitForFunction(() => getComputedStyle(document.querySelector('.lang-menu')).backgroundImage.includes('radial-gradient'));
+  await mobile.tap('[data-lang-toggle]');
+  await mobile.waitForFunction(() => !document.querySelector('.lang-menu.sunlit'));
+  await mobile.setViewport({ width: 393, height: 668, isMobile: true, hasTouch: true });
+  await mobile.waitForFunction(() => {
+    const home = document.querySelector('.tb-map .here.sunlit');
+    const more = document.querySelector('.tb-more-btn.sunlit');
+    return home && more && getComputedStyle(home).color === 'rgb(255, 230, 166)'
+      && getComputedStyle(home).backgroundImage.includes('72, 32, 13')
+      && getComputedStyle(home, '::after').maskComposite.includes('exclude')
+      && getComputedStyle(more, '::before').backgroundImage.includes('radial-gradient')
+      && getComputedStyle(more, '::after').content.includes('▾')
+      && getComputedStyle(home).textShadow !== 'none'
+      && getComputedStyle(more).textShadow !== 'none';
+  }, { timeout: 5000 });
+  await mobile.setViewport({ width: 844, height: 390, isMobile: true, hasTouch: true });
+  await mobile.waitForFunction(() => {
+    const icons = [...document.querySelectorAll('.tb-links .glass-icon')];
+    return icons.some(el => getComputedStyle(el).backgroundImage.includes('radial-gradient'))
+      && icons.some(el => getComputedStyle(el).backgroundColor === 'rgba(10, 12, 18, 0.42)');
+  }, { timeout: 5000 });
+  await mobile.close();
+  console.log('checked touch prompt and adaptive toolbar contrast');
 
   const budgets = await page.evaluate(() => window.__mcp.tools.map((tool) => ({
     name: tool.name,

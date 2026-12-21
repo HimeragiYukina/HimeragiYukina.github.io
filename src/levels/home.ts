@@ -18,6 +18,58 @@ const FINGER_SVG =
   "fill='white' stroke='rgba(0,0,0,0.55)' stroke-width='1' stroke-linejoin='round'/></svg>";
 const FINGER_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(FINGER_SVG)}") 13 3, pointer`;
 
+/** Shade each glass surface independently, using the same projection as the sky. */
+function trackSunlight(bar: HTMLElement) {
+  const controls = [...bar.querySelectorAll<HTMLElement>(
+    '.tb-id, .tb-map-item, .tb-more-btn, .glass-icon, .tb-more-menu, .lang-menu, .font-menu',
+  )];
+  let dirty = true;
+  let lastX = NaN;
+  let lastY = NaN;
+  let lastRadius = NaN;
+  // Includes menu opening/closing and the responsive bar moving to two rows.
+  const observer = new ResizeObserver(() => { dirty = true; });
+  observer.observe(bar);
+  controls.forEach(el => observer.observe(el));
+
+  return {
+    disconnect: () => observer.disconnect(),
+    update(sky: ReturnType<World['render']>, display: DOMRect, comp: Compositor) {
+      const scale = display.height / comp.vh;
+      const x = display.left + sky.sunCx * display.width / comp.vw;
+      const y = display.top + sky.sunCy * scale;
+      const radius = sky.sunRadius * scale;
+      if (!dirty && x === lastX && y === lastY && radius === lastRadius) return;
+      dirty = false;
+      lastX = x;
+      lastY = y;
+      lastRadius = radius;
+
+      const reach = radius * 1.3;
+      // Batch reads before writes. Overflow entries share their menu's glass.
+      const bounds = controls.map(el => el.getBoundingClientRect());
+      controls.forEach((el, i) => {
+        const rect = bounds[i];
+        const dx = Math.max(rect.left - x, x - rect.right, 0);
+        const dy = Math.max(rect.top - y, y - rect.bottom, 0);
+        if (!rect.width || !rect.height || Math.hypot(dx, dy) >= reach || el.matches('.tb-more-menu .tb-map-item')) {
+          el.classList.remove('sunlit');
+          el.style.removeProperty('--sun-spot');
+          return;
+        }
+        // Express a single screen-space circle in each control's border box.
+        // Percentages also account for the identity capsule's responsive CSS zoom.
+        const rx = 100 * radius / rect.width;
+        const ry = 100 * radius / rect.height;
+        const cx = 100 * (x - rect.left) / rect.width;
+        const cy = 100 * (y - rect.top) / rect.height;
+        el.style.setProperty('--sun-spot', `${rx}% ${ry}% at ${cx}% ${cy}%`);
+        el.classList.add('sunlit');
+      });
+    },
+  };
+}
+
 export class HomeLevel implements Level {
   id = 'home';
   get banner() { return t('banner'); }
@@ -26,6 +78,7 @@ export class HomeLevel implements Level {
   private comp: Compositor | null = null;
   private input: Input | null = null;
   private hud: HTMLElement | null = null;
+  private sunlight: ReturnType<typeof trackSunlight> | null = null;
   private prompt: HTMLElement | null = null;
   private promptLabel: HTMLElement | null = null;
   private labels: { poi: POI; el: HTMLElement; arrow: HTMLElement }[] = [];
@@ -70,6 +123,8 @@ export class HomeLevel implements Level {
     this.input?.dispose();
     this.input = null;
     this.comp = null;
+    this.sunlight?.disconnect();
+    this.sunlight = null;
     this.hud = null;
     this.labels = [];
     this.travelEl = null;
@@ -97,7 +152,8 @@ export class HomeLevel implements Level {
       </footer>
     `;
     // the shared top bar (identity + site map + links) rides inside the HUD
-    hud.appendChild(buildTopBar(this.router, this.id));
+    const bar = hud.appendChild(buildTopBar(this.router, this.id));
+    this.sunlight = trackSunlight(bar);
     stage.appendChild(hud);
     this.hud = hud;
     this.prompt = hud.querySelector('.hud-prompt')!;
@@ -142,6 +198,7 @@ export class HomeLevel implements Level {
     // with a touchscreen reports (pointer: fine) and should not get a joystick
     if (matchMedia('(pointer: coarse)').matches) {
       hud.classList.add('has-touch');
+      hud.querySelector('.hud-prompt .key')!.textContent = hud.querySelector('.touch-interact')!.textContent;
     }
 
     const base = hud.querySelector<HTMLElement>('.joystick')!;
@@ -240,9 +297,11 @@ export class HomeLevel implements Level {
     if (input.consumeJump() && !this.travelOpen()) world.jump();
 
     world.update(dt, t);
-    world.render(comp, t, dt);
+    const sky = world.render(comp, t, dt);
     comp.present();
-    this.updatePrompt();
+    const display = comp.display.getBoundingClientRect();
+    this.sunlight?.update(sky, display, comp);
+    this.updatePrompt(display);
   }
 
   /** Show the finger cursor while the pointer is over the hero or a landmark. */
@@ -348,9 +407,8 @@ export class HomeLevel implements Level {
     }
   }
 
-  private updatePrompt(): void {
+  private updatePrompt(disp: DOMRect): void {
     if (!this.prompt || !this.world || !this.comp) return;
-    const disp = this.comp.display.getBoundingClientRect();
     const scale = disp.width / this.comp.vw;
 
     const rootStyle = getComputedStyle(document.documentElement);
@@ -410,7 +468,7 @@ export class HomeLevel implements Level {
       arrow.style.top = `${h / 2 + Math.sin(ang) * (h / 2 + 6)}px`;
       arrow.style.transform = `translate(-50%, -50%) rotate(${ang}rad)`;
     }
-    // the E interaction tip only appears when the hero is close
+    // the interaction tip only appears when the hero is close
     const near = this.world.nearestPOI();
     if (near && !this.travelOpen()) {
       const pos = this.world.poiWorldPos(near.poi);

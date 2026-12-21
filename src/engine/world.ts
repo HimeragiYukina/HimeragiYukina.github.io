@@ -1039,7 +1039,7 @@ export class World {
   private renderSkySea(
     sx: CanvasRenderingContext2D, gx: CanvasRenderingContext2D,
     vw: number, vh: number, cx: number, cy: number, t: number,
-  ): { horizonY: number; sunCx: number; sunY: number } {
+  ) {
     const horizonY = HORIZON_ROW * TILE - cy;
     // where the tile-sea begins (one row above HORIZON_ROW)
     const cliffTop = (HORIZON_ROW - 1) * TILE - cy;
@@ -1056,7 +1056,8 @@ export class World {
     // clipped so the bloom stops at the waterline too)
     const sunX = Math.round(vw * 0.66 - cx * 0.03);
     const sunY = Math.round(seaTop - 26);
-    const sunCx = sunX + 28;
+    const sunCx = sunX + this.spr.sun.width / 2;
+    const sunCy = sunY + this.spr.sun.height / 2;
     sx.drawImage(this.spr.sun, sunX, sunY);
     gx.save();
     gx.beginPath();
@@ -1068,7 +1069,7 @@ export class World {
     // the halo tracks the sun: centered on the visible part of the disc —
     // midway between its top and the waterline (clamped to the disc center
     // when the sun rides fully above the sea)
-    const haloY = Math.round(Math.min(sunY + 28, (sunY + seaTop) / 2));
+    const haloY = Math.round(Math.min(sunCy, (sunY + seaTop) / 2));
     this.emissive(gx, sunCx, haloY, 110, 'rgba(255,190,110,0.28)');
 
     // the headland across the bay and the ruins drowned in the shallows —
@@ -1172,10 +1173,10 @@ export class World {
       }
     }
 
-    return { horizonY, sunCx, sunY };
+    return { horizonY, sunCx, sunCy, sunY, sunRadius: seaTop - sunY };
   }
 
-  render(comp: Compositor, t: number, dt: number): void {
+  render(comp: Compositor, t: number, dt: number) {
     const sx = comp.sceneCtx;
     const gx = comp.glowCtx;
     const vw = comp.vw;
@@ -1205,7 +1206,8 @@ export class World {
     gx.clearRect(0, 0, vw, vh);
 
     /* --- sky, sun, sea and everything beyond the shore --- */
-    const { horizonY, sunCx, sunY } = this.renderSkySea(sx, gx, vw, vh, cx, cy, t);
+    const sky = this.renderSkySea(sx, gx, vw, vh, cx, cy, t);
+    const { horizonY, sunCx, sunY } = sky;
 
     /* --- ground --- */
     sx.drawImage(this.ground, -cx, -cy);
@@ -1375,6 +1377,7 @@ export class World {
       }
       sx.restore();
     }
+    return sky;
   }
 
   /**
