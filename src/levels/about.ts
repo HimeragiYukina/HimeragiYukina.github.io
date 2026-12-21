@@ -39,7 +39,7 @@ const toolGroups = (): { scope: ToolDocScope; title: string; note: string }[] =>
   { scope: 'home', title: tr('HOME WORLD', '主页'), note: tr('Registered only in Crepusculum Dream', '仅在暮色梦境中注册') },
   { scope: 'content', title: tr('EVERY CONTENT PAGE', '所有内容页'), note: tr('Redefined to match the mounted page', '随当前页面重新定义') },
   { scope: 'research', title: tr('RESEARCH', '研究'), note: tr('Talks, publications, and citations', '学术报告、论文与引用数据') },
-  { scope: 'mods', title: tr('MODS', '模组'), note: tr('Mizuki Mod data and Workshop action', '水月模组数据与创意工坊链接') },
+  { scope: 'mods', title: tr('MODS', '模组'), note: tr('Mod selection, Mizuki Workshop link and Big Watch preview', '模组切换、水月创意工坊链接与 Big Watch 预览') },
   { scope: 'projects', title: tr('PROJECTS', '项目'), note: tr('Fluid-simulation data', '流体模拟数据') },
   { scope: 'zine', title: tr('THE ZINE', '诗集'), note: tr('Poetry and editorial content', '诗作与编者文字') },
   { scope: 'about', title: tr('ABOUT', '关于'), note: tr('Photography data', '摄影作品信息') },

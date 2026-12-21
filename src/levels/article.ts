@@ -44,6 +44,12 @@ export function makeArticleLevel(
         `;
         inner.appendChild(footer);
       };
+      if (id === 'mods') this.refresh = () => {
+        const focused = inner.querySelector<HTMLElement>('[data-mod-id]:focus');
+        renderBody();
+        root.scrollTop = 0;
+        if (focused) inner.querySelector<HTMLElement>('[aria-current="page"]')?.focus({ preventScroll: true });
+      };
       renderBody();
       unsubscribe = onLangChange(() => {
         const videos = [...inner.querySelectorAll('video')];
@@ -76,6 +82,7 @@ export function makeArticleLevel(
       escHandler = null;
       backdrop?.dispose();
       backdrop = null;
+      this.refresh = undefined;
       unsubscribe?.();
     },
   };

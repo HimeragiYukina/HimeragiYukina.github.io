@@ -19,14 +19,15 @@
  *        names are re-registered with page-specific descriptions and schemas)
  *      · projects only: get-fluid-simulation
  *      · research only: get-talks, get-publications, get-citation, copy-citation
- *      · mods only: get-mod-details, goto_workshop_page
+ *      · mods: list-mods, select-mod, get-mod-details and one selection-specific action
  *      · zine only: read-zine-piece
  *      · about only: get-photography-captions
  */
 import type { Router } from './router';
 import type { HomeLevel } from './levels/home';
 import { BIBTEX } from './levels/papers';
-import { STEAM_URL } from './levels/mod';
+import { STEAM_URL } from './levels/mizuki';
+import { activeMod, listMods, selectMod, setWatchPreview, watchState } from './mod-tools';
 import { POIS } from './engine/world';
 import { aboutMeText } from './content/aboutMe';
 import { LANGS, tr, tPoi, headingText, onLangChange, getLang, setLang, type Lang } from './i18n';
@@ -90,8 +91,9 @@ interface PageContext {
   sections: readonly PageSection[];
 }
 
-type TourGoal = 'recruiter' | 'research-collaborator' | 'technical-reviewer' | 'creative-explorer' | 'complete-tour';
+type TourGoal = 'recruiter' | 'research-collaborator' | 'technical-reviewer' | 'creative-explorer' | 'interaction-design' | 'game-design' | 'complete-tour';
 interface TourStep {
+  mod?: 'big-watch' | 'mizuki';
   page: 'home' | ArticleArea;
   section?: string;
   label: string;
@@ -159,6 +161,23 @@ const PAGE_CONTEXTS: Record<ArticleArea, PageContext> = {
   },
 };
 
+const watchContext: PageContext = {
+  label: 'Mods / Big Watch',
+  sections: [
+    { id: 'overview', heading: 'Big Watch', description: 'gallery and links', descriptionZh: '图集与链接' },
+    { id: 'wrist', heading: 'WRIST INTERACTION', description: 'interactive watch demo', descriptionZh: '交互式手表预览' },
+    { id: 'tracking', heading: 'ACTIVITY TRACKING', description: 'metrics and history', descriptionZh: '运动指标与历史' },
+    { id: 'colours', heading: 'CUSTOMISATION', description: 'fit and colours', descriptionZh: '佩戴与配色' },
+    { id: 'tech', heading: 'TECHNICAL DETAILS', description: 'implementation', descriptionZh: '技术与分工' },
+    { id: 'installation', heading: 'INSTALLATION', description: 'requirements and download', descriptionZh: '运行环境与下载' },
+    { id: 'copyright', heading: 'COPYRIGHT', description: 'credits', descriptionZh: '版权与署名' },
+  ],
+};
+
+function pageContext(area: ArticleArea) {
+  return area === 'mods' && activeMod() === 'big-watch' ? watchContext : PAGE_CONTEXTS[area];
+}
+
 function tourPlans(): Record<TourGoal, TourPlan> {
   return {
     recruiter: {
@@ -202,13 +221,30 @@ function tourPlans(): Record<TourGoal, TourPlan> {
         { page: 'about', section: 'interests', label: tr('Browse photography', '欣赏摄影作品'), reason: tr('Interests and images beyond the technical work', '技术工作之外的兴趣与影像') },
       ],
     },
+    'interaction-design': {
+      title: tr('Interaction design tour', '交互设计导览'),
+      introduction: tr('Explore interfaces inside game worlds.', '体验游戏世界中的交互界面。'),
+      steps: [
+        { page: 'mods', mod: 'big-watch', section: 'wrist', label: tr('Try Big Watch', '试戴 Big Watch'), reason: tr('Explore the wrist interface', '体验腕上交互') },
+        { page: 'home', label: tr('Explore the map', '探索地图'), reason: tr('Navigate by moving the hero', '控制角色探索网站') },
+      ],
+    },
+    'game-design': {
+      title: tr('Game design tour', '游戏设计导览'),
+      introduction: tr('From mechanics to playable cards.', '从核心机制到具体卡牌。'),
+      steps: [
+        { page: 'mods', section: 'mechanic', label: tr('Mizuki Mod', '水月模组'), reason: tr('Risk and reward', '风险与收益') },
+        { page: 'mods', section: 'featured-cards', label: tr('Featured cards', '精选卡牌'), reason: tr('How cards interact', '卡牌之间的配合') },
+      ],
+    },
     'complete-tour': {
       title: tr('Complete portfolio tour', '完整导览'),
-      introduction: tr('A six-stop route across every area of the portfolio.', '共六站，遍览作品集的所有区域。'),
+      introduction: tr('A seven-stop route across every area of the portfolio.', '共七站，遍览作品集的所有区域。'),
       steps: [
         { page: 'home', label: tr('Home world', '主页'), reason: tr('Learn the map and navigation metaphor', '熟悉地图与导航方式') },
         { page: 'research', section: 'overview', label: tr('Research', '研究'), reason: tr('Talks and publications', '学术报告与论文') },
-        { page: 'mods', section: 'overview', label: tr('Mods', '模组'), reason: tr('A complete Slay the Spire character', '为《杀戮尖塔》制作的完整角色') },
+        { page: 'mods', section: 'overview', label: tr('Mizuki Mod', '水月模组'), reason: tr('A complete Slay the Spire character', '为《杀戮尖塔》制作的完整角色') },
+        { page: 'mods', mod: 'big-watch', section: 'wrist', label: 'Big Watch', reason: tr('Try the wristwatch in Big Walk', '体验《Big Walk》运动手表') },
         { page: 'projects', section: 'overview', label: tr('Projects', '项目'), reason: tr('Real-time GPU fluid simulation', '实时 GPU 流体模拟') },
         { page: 'zine', section: 'intro', label: tr('The Zine', '诗集'), reason: tr('Experimental poetry', '实验诗') },
         { page: 'about', section: 'about-me', label: tr('About', '关于'), reason: tr('Biography, interests, and photography', '个人简介、兴趣爱好与摄影作品') },
@@ -225,6 +261,7 @@ const PAGE_SCOPED_NAMES = new Set([
   'get-publications',
   'get-citation',
   'copy-citation',
+  'list-mods', 'select-mod', 'set-watch-preview',
   'get-mod-details',
   'goto_workshop_page',
   'read-zine-piece',
@@ -264,7 +301,10 @@ export function describeTools(): ToolDoc[] {
     { name: 'get-publications', summary: tr('returns first-author publications as structured JSON', '以结构化 JSON 返回第一作者论文信息'), readOnly: true, scope: 'research' },
     { name: 'get-citation', summary: tr('returns the complete BibTeX citation without copying it', '获取完整的 BibTeX 引用条目，不写入剪贴板'), readOnly: true, scope: 'research' },
     { name: 'copy-citation', summary: tr('copies the complete BibTeX citation to the clipboard', '将完整的 BibTeX 引用条目复制到剪贴板'), readOnly: false, scope: 'research' },
-    { name: 'get-mod-details', summary: tr('returns mod statistics, mechanics, and featured cards', '获取模组数据、机制和精选卡牌'), readOnly: true, scope: 'mods' },
+    { name: 'list-mods', summary: tr('lists mods, games and platforms', '列出模组、游戏与发布平台'), readOnly: true, scope: 'mods' },
+    { name: 'select-mod', summary: tr('switches the visible mod', '切换当前模组'), readOnly: false, scope: 'mods' },
+    { name: 'set-watch-preview', summary: tr('changes the Big Watch preview page or colour', '切换 Big Watch 预览页面或配色'), readOnly: false, scope: 'mods' },
+    { name: 'get-mod-details', summary: tr('reads the selected mod and its links', '获取当前模组的详情与链接'), readOnly: true, scope: 'mods' },
     { name: 'goto_workshop_page', summary: tr('opens the Mizuki Mod Steam Workshop listing', '打开水月模组的 Steam 创意工坊页面'), readOnly: false, scope: 'mods' },
     { name: 'read-zine-piece', summary: tr('returns one poem or editorial section by id', '按标识符读取诗作或编者文字'), readOnly: true, scope: 'zine' },
     { name: 'get-photography-captions', summary: tr('lists the titles of Yunhao Luo’s portfolio photographs', '列出 Yunhao Luo 的摄影作品标题'), readOnly: true, scope: 'about' },
@@ -316,7 +356,8 @@ function createPortfolioTour(goal: TourGoal, router: Router): string {
     const button = document.createElement('button');
     button.type = 'button';
     button.innerHTML = `<span class="tour-number">${index + 1}</span><span><strong>${step.label}</strong><small>${step.reason}</small></span>`;
-    if (!markedCurrentPage && router.current?.id === step.page) {
+    const mod = step.mod ?? 'mizuki';
+    if (!markedCurrentPage && router.current?.id === step.page && (step.page !== 'mods' || activeMod() === mod)) {
       button.classList.add('is-current');
       markedCurrentPage = true;
     }
@@ -324,9 +365,9 @@ function createPortfolioTour(goal: TourGoal, router: Router): string {
       status.textContent = tr(`Opening ${step.label}…`, `正在打开「${step.label}」……`);
       const currentPage = router.current?.id ?? 'home';
       const arrivingOnNewPage = currentPage !== step.page;
-      if (arrivingOnNewPage) {
-        const moved = await router.go(step.page);
-        if (!moved && router.current?.id !== step.page) {
+      if (arrivingOnNewPage || (step.page === 'mods' && activeMod() !== mod)) {
+        const moved = await router.go(step.page === 'mods' ? 'mods/' + mod : step.page);
+        if (!moved) {
           status.textContent = tr('The page is already transitioning. Try this stop again in a moment.', '正在切换页面，请稍后再选择此站。');
           return;
         }
@@ -511,7 +552,7 @@ export function initWebMCP(router: Router, home: HomeLevel): void {
         goal: {
           type: 'string',
           enum: Object.keys(tourPlans()),
-          description: 'Visitor goal: recruiting, research collaboration, technical review, creative exploration, or the complete portfolio.',
+          description: 'Visitor goal: recruiting, research collaboration, technical review, creative exploration, interaction design, game design or complete tour.',
         },
       },
       required: ['goal'],
@@ -568,10 +609,10 @@ function sectionText(area: ArticleArea, heading: string): string {
 
 function pageOverview(area: ArticleArea): string {
   const root = articleRoot(area);
-  const config = PAGE_CONTEXTS[area];
+  const config = pageContext(area);
   if (!root) return `The ${config.label} page is not mounted.`;
 
-  const summary = cleanText(root.querySelector('.abstract')?.textContent);
+  const summary = cleanText(root.querySelector(area === 'mods' ? '.mod-detail .abstract' : '.abstract')?.textContent);
   const seenLinks = new Set<string>();
   const links = [...root.querySelectorAll<HTMLAnchorElement>('a[href]')]
     .filter((link) => !link.closest('.site-footer'))
@@ -583,6 +624,7 @@ function pageOverview(area: ArticleArea): string {
 
   return JSON.stringify({
     page: area,
+    ...(area === 'mods' ? { activeMod: activeMod(), mods: listMods().mods.map(mod => mod.id) } : {}),
     label: tr(config.label, trPageName(area)),
     title: cleanText(root.querySelector('h1')?.textContent),
     summary,
@@ -592,7 +634,7 @@ function pageOverview(area: ArticleArea): string {
 }
 
 function focusPageSection(area: ArticleArea, sectionId: string): string {
-  const config = PAGE_CONTEXTS[area];
+  const config = pageContext(area);
   const section = config.sections.find((candidate) => candidate.id === sectionId);
   if (!section) {
     return `Unknown section "${sectionId}" on ${config.label}. Valid sections: ${config.sections.map((candidate) => candidate.id).join(', ')}.`;
@@ -604,7 +646,7 @@ function focusPageSection(area: ArticleArea, sectionId: string): string {
   const heading = citation?.querySelector('summary') ?? articleHeading(area, section.heading);
   if (!heading) return `The "${section.heading}" section is not available right now.`;
 
-  const intro = sectionId === 'overview' ? articleRoot(area)?.querySelector('.abstract') : null;
+  const intro = sectionId === 'overview' ? articleRoot(area)?.querySelector(area === 'mods' ? '.mod-detail .abstract' : '.abstract') : null;
   const target = citation ?? intro ?? heading.closest('section, .zine-paper') ?? heading;
   document.querySelectorAll('.webmcp-focus').forEach((el) => el.classList.remove('webmcp-focus'));
   // Anchor the heading, even when the highlighted section spans several screens.
@@ -615,7 +657,7 @@ function focusPageSection(area: ArticleArea, sectionId: string): string {
 }
 
 function registerArticleTools(area: ArticleArea, signal: AbortSignal): void {
-  const config = PAGE_CONTEXTS[area];
+  const config = pageContext(area);
   const sectionIds = config.sections.map((section) => section.id);
 
   // These two names intentionally stay stable while their page-specific
@@ -778,38 +820,68 @@ function registerArticleTools(area: ArticleArea, signal: AbortSignal): void {
   }
 
   if (area === 'mods') {
+    const read = { readOnlyHint: true, untrustedContentHint: false };
+    const action = { readOnlyHint: false, untrustedContentHint: false };
+    void register({
+      name: 'list-mods', title: 'List game mods',
+      description: 'List available mods, their ids, games, platforms, descriptions and current selection.',
+      annotations: read, inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+      execute: listMods,
+    }, signal);
+    void register({
+      name: 'select-mod', title: 'Select a mod',
+      description: 'Show a mod in the portfolio and update its shareable URL. Does not leave this website.',
+      annotations: action, inputSchema: { type: 'object', properties: {
+        id: { type: 'string', description: 'Mod id returned by list-mods.' },
+      }, required: ['id'], additionalProperties: false },
+      execute: selectMod,
+    }, signal);
+    if (activeMod() === 'big-watch') void register({
+      name: 'set-watch-preview', title: 'Change Big Watch preview',
+      description: 'Show a page or colour preset in the interactive sample watch. Only changes the website preview.',
+      annotations: action, inputSchema: { type: 'object', properties: {
+        page: { type: 'string', description: 'Page id from get-mod-details preview.pages.' },
+        colour: { type: 'string', description: 'Colour id from get-mod-details preview.colours.' },
+      }, additionalProperties: false },
+      execute: setWatchPreview,
+    }, signal);
     void register(
       {
         name: 'get-mod-details',
-        title: 'Get Mizuki Mod details',
-        description: 'Return Mizuki Mod’s headline statistics, core mechanic, and featured cards.',
+        title: 'Get selected mod details',
+        description: 'Read the selected mod’s stats and links, including Mizuki mechanics and cards or Big Watch controls, preview pages and colours.',
         inputSchema: { type: 'object', properties: {}, additionalProperties: false },
         annotations: { readOnlyHint: true, untrustedContentHint: false },
         execute: () => {
           const root = articleRoot('mods');
-          if (!root) return 'The Mods page is not mounted.';
+          if (!root) return { error: 'The Mods page is not mounted.' };
           const stats = [...root.querySelectorAll<HTMLElement>('.stat')].map((stat) => ({
             value: cleanText(stat.querySelector('b')?.textContent),
             label: cleanText(stat.querySelector('span')?.textContent),
           }));
+          const [listingUrl, sourceUrl] = [...root.querySelectorAll<HTMLAnchorElement>('.mod-links a')].map(link => link.href);
+          const common = { id: activeMod(), stats, sourceUrl, summary: cleanText(root.querySelector('.mod-detail .abstract')?.textContent) };
+          if (common.id === 'big-watch') return {
+            ...common, mod: 'Big Watch', game: 'Big Walk', nexusUrl: listingUrl,
+            controls: cleanText(root.querySelector('.wrist-controls')?.textContent), preview: watchState(),
+          };
           const featuredCards = [...root.querySelectorAll<HTMLElement>('.sts-card')].map((card) => ({
             name: cleanText(card.querySelector('.c-name')?.textContent),
             cost: cleanText(card.querySelector('.cost')?.textContent),
             type: cleanText(card.querySelector('.c-type')?.textContent),
           }));
-          return JSON.stringify({
+          return {
+            ...common,
             mod: tr('Mizuki Mod for Slay the Spire', '《杀戮尖塔》水月模组'),
-            summary: cleanText(root.querySelector('.abstract')?.textContent),
-            stats,
             coreMechanic: clipText(sectionText('mods', 'THE MECHANIC — NERVOUS IMPAIRMENT'), 480),
             featuredCards,
-            workshopUrl: STEAM_URL,
-          });
+            workshopUrl: listingUrl,
+          };
         },
       },
       signal,
     );
-    void register(
+    if (activeMod() === 'mizuki') void register(
       {
         name: 'goto_workshop_page',
         title: 'Open Steam Workshop page',
@@ -817,8 +889,9 @@ function registerArticleTools(area: ArticleArea, signal: AbortSignal): void {
         inputSchema: { type: 'object', properties: {}, additionalProperties: false },
         annotations: { readOnlyHint: false, untrustedContentHint: false },
         execute: () => {
-          window.location.assign(STEAM_URL);
-          return 'Navigating to the Mizuki Mod page on Steam Workshop.';
+          if (activeMod() !== 'mizuki') return { error: 'Select Mizuki Mod first.' };
+          window.setTimeout(() => location.assign(STEAM_URL), 0);
+          return { destination: STEAM_URL };
         },
       },
       signal,
@@ -934,7 +1007,7 @@ function syncContextTools(area: string): void {
   }
 
   const nextArticleArea = isArticleArea(area) ? area : null;
-  if (articleAbort && articleArea !== nextArticleArea) {
+  if (articleAbort && (articleArea !== nextArticleArea || area === 'mods')) {
     articleAbort.abort();
     articleAbort = null;
     articleArea = null;

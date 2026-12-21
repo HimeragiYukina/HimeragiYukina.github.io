@@ -5,6 +5,7 @@ export interface Level {
   id: string;
   banner: string;
   mount(stage: HTMLElement): void;
+  refresh?(): void;
   unmount(): void;
 }
 
@@ -26,7 +27,7 @@ export class Router {
     this.bannerText = document.getElementById('banner-text')!;
     window.addEventListener('hashchange', () => {
       const id = this.idFromHash();
-      if (id !== this.current?.id) void this.go(id, false);
+      void this.go(id, false);
     });
   }
 
@@ -41,12 +42,22 @@ export class Router {
 
   idFromHash(): string {
     const id = location.hash.replace(/^#\/?/, '');
+    if (/^mods\/(mizuki|big-watch)$/.test(id)) return id;
     return this.levels.has(id) ? id : 'home';
   }
 
   async go(id: string, pushHash = true, signal?: AbortSignal): Promise<boolean> {
-    const next = this.levels.get(id);
-    if (!next || this.navigating || next === this.current || signal?.aborted) return false;
+    const next = this.levels.get(id.startsWith('mods/') ? 'mods' : id);
+    if (!next || this.navigating || signal?.aborted) return false;
+    const hash = id === 'home' ? '#/' : `#/${id}`;
+    if (next === this.current) {
+      if (!next.refresh || (pushHash && location.hash === hash)) return false;
+      if (pushHash) history.pushState(null, '', hash);
+      next.refresh();
+      updatePageMetadata(next.id);
+      for (const cb of this.changeListeners) cb(next.id);
+      return true;
+    }
     this.navigating = true;
     this.hideBanner();
 
@@ -64,13 +75,10 @@ export class Router {
     this.current?.unmount();
     this.stage.replaceChildren();
     this.current = next;
-    if (pushHash) {
-      const h = id === 'home' ? '#/' : `#/${id}`;
-      if (location.hash !== h) history.pushState(null, '', h);
-    }
+    if (pushHash && location.hash !== hash) history.pushState(null, '', hash);
     next.mount(this.stage);
-    updatePageMetadata(id);
-    for (const cb of this.changeListeners) cb(id);
+    updatePageMetadata(next.id);
+    for (const cb of this.changeListeners) cb(next.id);
 
     await wait(60);
     this.fader.classList.add('clear');

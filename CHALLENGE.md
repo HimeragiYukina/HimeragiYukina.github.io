@@ -26,8 +26,8 @@ git diff 5acdbc7..main
 The extension turns the earlier tool collection into a fuller page-aware interface:
 
 - **Dynamic content-page tools.** `get-page-overview` and `focus-page-section` keep stable names, but are unregistered and re-registered on every content-page transition. Their descriptions, allowed section enum, returned information, and visible behavior match the page currently mounted.
-- **Page-exclusive structured tools.** Projects exposes `get-fluid-simulation`; Mods exposes `get-mod-details`; The Zine exposes `read-zine-piece`; and About exposes `get-photography-captions`. The existing Research tools remain exclusive to Research, with citation reading and clipboard copying split into separate tools.
-- **A Mods action.** `goto_workshop_page` exists only on Mods and navigates to the public Steam Workshop listing.
+- **Page-exclusive structured tools.** Projects exposes `get-fluid-simulation`; Mods exposes `list-mods`, `select-mod` and `get-mod-details`, with `set-watch-preview` available only on Big Watch; The Zine exposes `read-zine-piece`; and About exposes `get-photography-captions`. The existing Research tools remain exclusive to Research, with citation reading and clipboard copying split into separate tools.
+- **A Mods action.** `goto_workshop_page` exists only on the Mizuki view of Mods and navigates to the public Steam Workshop listing.
 - **Human-agent collaboration.** `focus-page-section` scrolls and briefly highlights the requested section so the agent can guide a human through the visual site instead of only returning text off-screen.
 - **A shared portfolio tour.** The global `create-portfolio-tour` tool turns a visitor goal into a visible route panel. Its human-operated stops use the site's real router and section focus behavior, so the visitor and agent remain in the same page state.
 - **One shared application state.** Agent actions use the site's live router and DOM rather than a detached content API. Navigation keeps the visible page, URL fragment, page metadata, focused content, and registered tool surface synchronized for the visitor and agent.

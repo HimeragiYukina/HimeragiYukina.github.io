@@ -17,7 +17,7 @@ const EXPECTED = {
   home: ['list-site-pages', 'get-about-me', 'goto-site-page', 'set-language', 'create-portfolio-tour', 'walk-hero-to-landmark', 'get-hero-status'],
   projects: ['list-site-pages', 'get-about-me', 'goto-site-page', 'set-language', 'create-portfolio-tour', 'get-page-overview', 'focus-page-section', 'get-fluid-simulation'],
   research: ['list-site-pages', 'get-about-me', 'goto-site-page', 'set-language', 'create-portfolio-tour', 'get-page-overview', 'focus-page-section', 'get-talks', 'get-publications', 'get-citation', 'copy-citation'],
-  mods: ['list-site-pages', 'get-about-me', 'goto-site-page', 'set-language', 'create-portfolio-tour', 'get-page-overview', 'focus-page-section', 'get-mod-details', 'goto_workshop_page'],
+  mods: ['list-site-pages', 'get-about-me', 'goto-site-page', 'set-language', 'create-portfolio-tour', 'get-page-overview', 'focus-page-section', 'list-mods', 'select-mod', 'get-mod-details', 'goto_workshop_page'],
   zine: ['list-site-pages', 'get-about-me', 'goto-site-page', 'set-language', 'create-portfolio-tour', 'get-page-overview', 'focus-page-section', 'read-zine-piece'],
   about: ['list-site-pages', 'get-about-me', 'goto-site-page', 'set-language', 'create-portfolio-tour', 'get-page-overview', 'focus-page-section', 'get-photography-captions'],
 };
@@ -163,7 +163,8 @@ try {
   assert.match(await call('walk-hero-to-landmark', { landmark: fire.id }), /快速传送/);
   assert.equal(JSON.parse(await call('get-hero-status')).nearbyLandmark.label, fire.label);
   await call('create-portfolio-tour', { goal: 'complete-tour' });
-  assert.deepEqual(await page.$$eval('#portfolio-tour strong', stops => stops.map(el => el.textContent)), chineseNav);
+  assert.deepEqual(await page.$$eval('#portfolio-tour strong', stops => stops.map(el => el.textContent)),
+    ['主页', '研究', '水月模组', 'Big Watch', '项目', '诗集', '关于']);
   await page.reload();
   await waitForToolCount('home');
   assert.equal(await page.$eval('[data-lang-code]', el => el.textContent), '中');
@@ -178,7 +179,7 @@ try {
     zine: '.zine-credit',
     about: '.webmcp-tool-group h3, .photo-card .credit',
   };
-  const titles = { projects: '流体模拟', research: '研究', mods: '水月模组', zine: '实验诗', about: '关于' };
+  const titles = { projects: '流体模拟', research: '研究', mods: '模组', zine: '实验诗', about: '关于' };
   const checkHeading = async selector => {
     await page.waitForFunction(sel => {
       const rect = document.querySelector(sel)?.getBoundingClientRect();
@@ -264,7 +265,12 @@ try {
     const original = await page.title();
     const fontSelector = labels[area] + ', .site-footer, .article code, .zine-paper pre';
     const englishFonts = await fontStyles(fontSelector);
-    if (area === 'mods') await page.$eval('.slide-next', el => el.click());
+    if (area === 'mods') {
+      const cover = await page.$eval('[data-mod-id="mizuki"] img', el => el.src);
+      assert.equal(await page.$eval('.slide-frame img.active', el => el.src), cover);
+      assert.match(await page.$eval('[data-slide-caption]', el => el.textContent), /Character select/);
+      await page.$eval('.slide-prev', el => el.click());
+    }
     await call('set-language', { language: 'zh' });
     await checkChineseUI(labels[area]);
     for (const [family] of await fontStyles('.article code, .zine-mono')) {
@@ -342,10 +348,67 @@ try {
       assert.match(await call('focus-page-section', { section: section.id }), /^已定位到/);
     }
     if (area === 'mods') {
+      assert.match(await page.$eval('[data-slide-caption]', el => el.textContent), /官方立绘/);
+      await page.$eval('.slide-next', el => el.click());
       assert.match(await page.$eval('[data-slide-caption]', el => el.textContent), /角色选择/);
-      const mod = JSON.parse(await call('get-mod-details'));
+      const mod = await call('get-mod-details');
       assert.match(mod.mod, /水月模组/);
       assert.equal(mod.featuredCards.find(card => card.name === '升格').cost, '2');
+      const { mods } = await call('list-mods');
+      assert.deepEqual(mods.map(item => item.id), ['mizuki', 'big-watch']);
+      assert.ok(mods[0].selected);
+      assert.ok((await call('select-mod', { id: 'other' })).error);
+      const watch = mods.find(item => item.platform === 'Nexus Mods');
+      assert.equal((await call('select-mod', { id: watch.id })).url, watch.url);
+      assert.deepEqual((await names()).sort(), EXPECTED.mods.map(n => n === 'goto_workshop_page' ? 'set-watch-preview' : n).sort());
+      const detail = await call('get-mod-details');
+      assert.equal(detail.nexusUrl, 'https://www.nexusmods.com/bigwalk/mods/65');
+      assert.equal(detail.sourceUrl, 'https://github.com/HimeragiYukina/BigWatch');
+      assert.equal(detail.preview.pages.length, 5);
+      assert.equal(detail.preview.colours.length, 5);
+      assert.ok(!detail.featuredCards);
+      const watchOverview = JSON.parse(await call('get-page-overview'));
+      assert.equal(watchOverview.activeMod, watch.id);
+      for (const section of watchOverview.sections) {
+        assert.match(await call('focus-page-section', { section: section.id }), /^已定位到/);
+      }
+      const faces = new Set();
+      for (const [i, {id}] of detail.preview.pages.entries()) {
+        const colour = detail.preview.colours[i].id;
+        const change = await call('set-watch-preview', { page: id, colour });
+        assert.equal(change.page, id);
+        assert.equal(change.colour, colour);
+        faces.add(await page.$eval('.watch-face', el => el.textContent));
+      }
+      assert.equal(faces.size, 5);
+      assert.ok((await call('set-watch-preview', { page: 'walk', colour: 'invalid' })).error);
+      assert.equal((await call('get-mod-details')).preview.pages.find(p => p.selected).id, 'achievements');
+      await page.$eval('[data-slide="2"]', el => el.click());
+      const chineseSlide = await page.$eval('.slide-frame .active', el => el.src);
+      assert.match(await page.$eval('.slide-frame .active', el => el.alt), /五个功能页面/);
+      await call('set-language', { language: 'en' });
+      assert.notEqual(await page.$eval('.slide-frame .active', el => el.src), chineseSlide);
+      assert.match(await page.$eval('.slide-frame .active', el => el.alt), /Five pages/);
+      assert.equal(await page.$eval('[data-watch-colour][aria-pressed=true]', el => el.textContent), 'Cream');
+      assert.match(await page.title(), /Big Watch/);
+      await page.goBack();
+      await page.waitForSelector('.mizuki');
+      await assertRoute('mods');
+      await page.goForward();
+      await page.waitForSelector('.watch-demo');
+      await call('create-portfolio-tour', { goal: 'game-design' });
+      await page.click('#portfolio-tour li button');
+      await page.waitForSelector('.mizuki .webmcp-focus');
+      await call('create-portfolio-tour', { goal: 'interaction-design' });
+      await page.click('#portfolio-tour li button');
+      await page.waitForSelector('.big-watch .webmcp-focus');
+      await page.click('#portfolio-tour .tour-close');
+      await page.$eval('[data-mod-id="mizuki"]', el => el.click());
+      assert.match(page.url(), /#\/mods\/mizuki$/);
+      await assertRoute('mods');
+      await page.evaluate(() => { location.hash = '/mods'; });
+      await page.waitForFunction(() => document.title.startsWith('Mods'));
+      console.log('checked mod selection, watch preview, galleries, tours and history');
     }
     if (area === 'zine') assert.match(await call('read-zine-piece', { piece: 'intro' }), /实验诗/);
     if (area === 'projects') assert.match(await call('get-fluid-simulation'), /求解器/);
@@ -409,6 +472,33 @@ try {
     return icons.some(el => getComputedStyle(el).backgroundImage.includes('radial-gradient'))
       && icons.some(el => getComputedStyle(el).backgroundColor === 'rgba(10, 12, 18, 0.42)');
   }, { timeout: 5000 });
+  await mobile.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+  await mobile.goto(`${BASE}/?mockmcp#/mods/big-watch`);
+  await mobile.waitForSelector('.watch-face');
+  await mobile.waitForSelector('#fader.clear');
+  mobile.setDefaultTimeout(5000);
+  for (const language of ['zh', 'en']) {
+    await mobile.evaluate(language => window.__mcp.call('set-language', { language }), language);
+    await mobile.waitForFunction(() => [...document.querySelectorAll('.slide-frame img')].every(img => img.naturalWidth > 0));
+    assert.ok(await mobile.$eval('.article', el => el.scrollWidth <= el.clientWidth));
+    await mobile.evaluate(() => document.fonts.ready.then(() => undefined));
+    await mobile.$eval('.watch-demo', el => el.scrollIntoView({block:'center', behavior:'instant'}));
+    const rect = await (await mobile.$('.watch-face')).boundingBox();
+    const y = rect.y + rect.height / 2;
+    await mobile.touchscreen.touchStart(rect.x + rect.width * .8, y);
+    await mobile.touchscreen.touchMove(rect.x + rect.width * .2, y);
+    await mobile.touchscreen.touchEnd();
+    await mobile.waitForSelector('[data-watch-page="walk"][aria-pressed=true]');
+    await mobile.waitForFunction(() => {
+      const crown = document.querySelector('.crown');
+      const r = crown.getBoundingClientRect();
+      return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === crown;
+    });
+    await mobile.tap('.crown');
+    await mobile.waitForSelector('[data-watch-page="energy"][aria-pressed=true]');
+    await mobile.$eval('[data-watch-page="overview"]', el => el.click());
+    console.log('checked mobile watch', language);
+  }
   await mobile.close();
   console.log('checked touch prompt and adaptive toolbar contrast');
 

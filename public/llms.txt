@@ -8,7 +8,7 @@ Yunhao Luo is an AI researcher at Huawei Canada's Web Technology Lab. He previou
 
 This site registers WebMCP tools on `document.modelContext`. They operate the same live router and DOM used by the visitor, not a detached content API. Navigation updates the visible area, URL fragment, page metadata, and registered tools together.
 
-`create-portfolio-tour` is the central human-agent collaboration tool. It maps a recruiting, research, technical, creative, or complete-portfolio goal to a visible route panel. The visitor and agent see the same stops; selecting one navigates the real site and focuses the relevant introduction or section.
+`create-portfolio-tour` is the central human-agent collaboration tool. It maps a recruiting, research, technical, creative, game-design, interaction-design, or complete-portfolio goal to a visible route panel. The visitor and agent see the same stops; selecting one navigates the real site and focuses the relevant introduction or section.
 
 Tool scopes:
 
@@ -17,7 +17,9 @@ Tool scopes:
 - Every content page: `get-page-overview`, `focus-page-section`, re-registered with that page's description, section enum, returned data, and visible effect
 - Projects: `get-fluid-simulation`
 - Research: `get-talks`, `get-publications`, `get-citation`, `copy-citation`
-- Mods: `get-mod-details`, `goto_workshop_page`
+- Mods: `list-mods` returns stable ids for `select-mod`. Use `get-mod-details` for the selection.
+- Mizuki only: `goto_workshop_page` navigates to Steam Workshop.
+- Big Watch only: `set-watch-preview` accepts page and/or colour ids from `get-mod-details` and changes the sample watch.
 - The Zine: `read-zine-piece`
 - About: `get-photography-captions`
 
@@ -26,7 +28,8 @@ Tool scopes:
 - [Home](/#/): the explorable HD-2D hub world; every landmark below lives here
 - [Projects](/#/projects): write-up and captured demos of the real-time GPU liquid simulator built at Ubisoft Montreal (position-based fluids on compute shaders, now part of the Anvil engine)
 - [Research](/#/research): W3C TPAC 2026 WebMCP breakout with slides and minutes, and first-author publication — Catching and Throwing Control of a Physically Simulated Hand (MIG '21, Best Presentation Award), with abstract, BibTeX, and links
-- [Mods](/#/mods): Mizuki Mod — a complete custom Slay the Spire character (78 cards, custom mechanics, Spine-animated sprite)
+- [Mizuki Mod](/#/mods/mizuki) — a complete custom Slay the Spire character (78 cards, custom mechanics, Spine-animated sprite)
+- [Big Watch](/#/mods/big-watch) — customisable wristwatch for Big Walk with an interactive demo, [Nexus Mods listing](https://www.nexusmods.com/bigwalk/mods/65) and [C# source](https://github.com/HimeragiYukina/BigWatch)
 - [Zine](/#/zine): a modern-poetry zine, presented as readable pages
 - [About](/#/about): bio, interests, photography, and the site's WebMCP tool documentation
 

@@ -51,3 +51,9 @@ Third-party assets (NOT covered by the above)
   Character and game ownership are also disclosed on the mod's Steam
   Workshop listing and GitHub repository. These images are not licensed
   for reuse by this repository.
+
+- The screenshots in `src/assets/mods/big-watch/` come from the Big Watch
+  project (https://github.com/HimeragiYukina/BigWatch). Big Watch is an
+  unofficial MIT-licensed mod for Big Walk by House House. Game art remains
+  the property of its respective owners and is excluded from this license.
+  The watch preview and feature images use sample activity data.
