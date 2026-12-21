@@ -16,7 +16,7 @@ Tool scopes:
 - Home: `walk-hero-to-landmark`, `get-hero-status`
 - Every content page: `get-page-overview`, `focus-page-section`, re-registered with that page's description, section enum, returned data, and visible effect
 - Projects: `get-fluid-simulation`
-- Research: `get-publications`, `get-citation`, `copy-citation`
+- Research: `get-talks`, `get-publications`, `get-citation`, `copy-citation`
 - Mods: `get-mod-details`, `goto_workshop_page`
 - The Zine: `read-zine-piece`
 - About: `get-photography-captions`
@@ -25,7 +25,7 @@ Tool scopes:
 
 - [Home](/#/): the explorable HD-2D hub world; every landmark below lives here
 - [Projects](/#/projects): write-up and captured demos of the real-time GPU liquid simulator built at Ubisoft Montreal (position-based fluids on compute shaders, now part of the Anvil engine)
-- [Research](/#/research): first-author publication — Catching and Throwing Control of a Physically Simulated Hand (MIG '21, Best Presentation Award), with abstract, BibTeX, and links
+- [Research](/#/research): W3C TPAC 2026 WebMCP breakout with slides and minutes, and first-author publication — Catching and Throwing Control of a Physically Simulated Hand (MIG '21, Best Presentation Award), with abstract, BibTeX, and links
 - [Mods](/#/mods): Mizuki Mod — a complete custom Slay the Spire character (78 cards, custom mechanics, Spine-animated sprite)
 - [Zine](/#/zine): a modern-poetry zine, presented as readable pages
 - [About](/#/about): bio, interests, photography, and the site's WebMCP tool documentation

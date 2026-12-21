@@ -9,7 +9,7 @@ import { Compositor } from '../engine/post';
 import { Input } from '../engine/input';
 import { Level, Router } from '../router';
 import { buildTopBar } from './topbar';
-import { t, tPoi } from '../i18n';
+import { t, tPoi, tr } from '../i18n';
 
 // a white pointing-finger cursor, shown when a click would interact or jump
 const FINGER_SVG =
@@ -505,14 +505,15 @@ export class HomeLevel implements Level {
       signal?.removeEventListener('abort', stop);
     }
     if (signal?.aborted) throw signal.reason ?? new DOMException('The walk was cancelled.', 'AbortError');
-    if (!ok) return `The hero could not find a path to ${p.label}.`;
+    const label = tPoi(p, 'label');
+    if (!ok) return tr(`The hero could not find a path to ${label}.`, `找不到前往「${label}」的路线。`);
     if (interact) {
       this.trigger(p);
       return p.action === 'menu'
-        ? `The hero rests at the ${p.label}. The travel menu is now open, listing all areas.`
-        : `The hero reached the ${p.label} and traveled to the "${p.action}" area.`;
+        ? tr(`The hero rests at the ${label}. The travel menu is now open, listing all areas.`, `已在篝火旁休憩，打开了「${label}」菜单。`)
+        : tr(`The hero reached the ${label} and traveled to the "${p.action}" area.`, `已到达「${label}」，正在进入该区域。`);
     }
-    return `The hero now stands before the ${p.label} (${p.sub}).`;
+    return tr(`The hero now stands before the ${label} (${p.sub}).`, `已到达「${label}」（${tPoi(p, 'sub')}）。`);
   }
 
   mcpStatus(): string {
@@ -522,8 +523,8 @@ export class HomeLevel implements Level {
     return JSON.stringify({
       area: this.router.current?.id ?? 'home',
       heroTile: { x: Math.round(w.hero.x / 16), y: Math.round(w.hero.y / 16) },
-      nearbyLandmark: near ? { id: near.poi.id, label: near.poi.label, leadsTo: near.poi.action } : null,
-      landmarks: POIS.map((p) => ({ id: p.id, label: p.label, leadsTo: p.action })),
+      nearbyLandmark: near ? { id: near.poi.id, label: tPoi(near.poi, 'label'), leadsTo: near.poi.action } : null,
+      landmarks: POIS.map((p) => ({ id: p.id, label: tPoi(p, 'label'), leadsTo: p.action })),
     });
   }
 }

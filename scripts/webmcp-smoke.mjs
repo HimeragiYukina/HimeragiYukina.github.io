@@ -16,7 +16,7 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const EXPECTED = {
   home: ['list-site-pages', 'get-about-me', 'goto-site-page', 'set-language', 'create-portfolio-tour', 'walk-hero-to-landmark', 'get-hero-status'],
   projects: ['list-site-pages', 'get-about-me', 'goto-site-page', 'set-language', 'create-portfolio-tour', 'get-page-overview', 'focus-page-section', 'get-fluid-simulation'],
-  research: ['list-site-pages', 'get-about-me', 'goto-site-page', 'set-language', 'create-portfolio-tour', 'get-page-overview', 'focus-page-section', 'get-publications', 'get-citation', 'copy-citation'],
+  research: ['list-site-pages', 'get-about-me', 'goto-site-page', 'set-language', 'create-portfolio-tour', 'get-page-overview', 'focus-page-section', 'get-talks', 'get-publications', 'get-citation', 'copy-citation'],
   mods: ['list-site-pages', 'get-about-me', 'goto-site-page', 'set-language', 'create-portfolio-tour', 'get-page-overview', 'focus-page-section', 'get-mod-details', 'goto_workshop_page'],
   zine: ['list-site-pages', 'get-about-me', 'goto-site-page', 'set-language', 'create-portfolio-tour', 'get-page-overview', 'focus-page-section', 'read-zine-piece'],
   about: ['list-site-pages', 'get-about-me', 'goto-site-page', 'set-language', 'create-portfolio-tour', 'get-page-overview', 'focus-page-section', 'get-photography-captions'],
@@ -152,6 +152,15 @@ try {
   assert.deepEqual(await navLabels(), chineseNav);
   assert.equal(await page.$eval('#portfolio-tour h2', el => el.textContent), '技术评审导览');
   await checkChineseUI('.hud-hint, .hud-name small, .pl-name, #portfolio-tour small');
+  const landmarks = JSON.parse(await call('get-hero-status')).landmarks;
+  const { pages } = JSON.parse(await call('list-site-pages'));
+  for (const { landmark, name } of pages.slice(1)) {
+    assert.equal(landmarks.find(item => item.id === landmark).label, name);
+  }
+  const fire = landmarks.find(item => item.leadsTo === 'menu');
+  assert.equal(fire.label, '快速传送');
+  assert.match(await call('walk-hero-to-landmark', { landmark: fire.id }), /快速传送/);
+  assert.equal(JSON.parse(await call('get-hero-status')).nearbyLandmark.label, fire.label);
   await call('create-portfolio-tour', { goal: 'complete-tour' });
   assert.deepEqual(await page.$$eval('#portfolio-tour strong', stops => stops.map(el => el.textContent)), chineseNav);
   await page.reload();
@@ -169,6 +178,13 @@ try {
     about: '.webmcp-tool-group h3, .photo-card .credit',
   };
   const titles = { projects: '流体模拟', research: '研究', mods: '水月模组', zine: '实验诗', about: '关于' };
+  const checkHeading = async selector => {
+    await page.waitForFunction(sel => {
+      const rect = document.querySelector(sel)?.getBoundingClientRect();
+      const bar = document.querySelector('.top-bar').getBoundingClientRect();
+      return rect && rect.top >= bar.bottom && rect.top <= bar.bottom + 32 && rect.bottom < innerHeight;
+    }, {}, selector);
+  };
   const checkResearch = async () => {
     const overview = JSON.parse(await call('get-page-overview'));
     const talk = overview.sections.find(section => section.id === 'talks');
@@ -182,7 +198,21 @@ try {
     assert.equal(urls.length, 4);
     assert.ok(urls.every(url => overview.links.some(link => link.url === url)));
     assert.ok(urls.includes('https://github.com/w3c/tpac2026-breakouts/issues/36'));
+    const data = await call('get-talks');
+    assert.ok(JSON.stringify(data).length <= 1500);
+    assert.equal(data.talks.length, 1);
+    const [entry] = data.talks;
+    assert.equal(entry.title, await page.$eval('.research-talk h3', el => el.textContent));
+    assert.match(entry.originalTitle, /^Extending WebMCP/);
+    assert.equal(entry.date, '2026-10-28T09:00:00Z');
+    assert.equal(entry.event, 'W3C TPAC 2026');
+    assert.deepEqual(entry.authors, ['Yunhao Luo', 'Wei Fang']);
+    assert.equal(entry.chair, 'Yunhao Luo');
+    assert.match(entry.summary, /WebArena/);
+    assert.equal(entry.diagramUrl, await page.$eval('.research-talk figure a', el => el.href));
+    assert.deepEqual(entry.links.map(link => link.url), urls);
     await call('focus-page-section', { section: talk.id });
+    await checkHeading('.research-talk h2');
     assert.equal(await page.$eval('.research-talk.webmcp-focus h2', el => el.textContent), talk.heading);
     const papers = JSON.parse(await call('get-publications'));
     assert.equal(papers.length, 1);
@@ -191,7 +221,14 @@ try {
   };
   const results = { home: EXPECTED.home.length };
   for (const area of ['research', 'mods', 'projects', 'zine', 'about']) {
-    await goToArea(area);
+    if (area === 'research') {
+      await call('create-portfolio-tour', { goal: 'technical-reviewer' });
+      await page.click('#portfolio-tour li:nth-child(3) button');
+      await checkHeading('section:has([data-publication]) h2');
+      await page.click('#portfolio-tour .tour-close');
+    } else {
+      await goToArea(area);
+    }
     await waitForToolCount(area);
     await assertRoute(area);
     if (area === 'research') await checkResearch();
@@ -237,7 +274,8 @@ try {
         .filter(el => el.getBoundingClientRect().right > innerWidth + 1)
         .map(el => el.className));
     assert.deepEqual(clipped, [], area + ' overflows the mobile viewport');
-    await page.setViewport({ width: 1280, height: 800 });
+    if (area === 'research') await checkResearch();
+    await page.setViewport({ width: 1280, height: 720 });
     assert.equal(await page.$eval('h1', el => el.textContent), titles[area]);
     assert.ok((await page.title()).includes(titles[area]));
     assert.equal(await page.$eval('[data-lang-code]', el => el.textContent), '中');
@@ -245,11 +283,18 @@ try {
     assert.match(await page.$eval('.abstract', el => el.textContent), /[一-龥]/);
     assert.match(await page.$eval('.site-footer', el => el.textContent), /授权/);
     const overview = JSON.parse(await call('get-page-overview'));
+    assert.match(overview.label, /[一-龥]/);
     for (const section of overview.sections) {
+      assert.match(section.description, /[一-龥]/);
       assert.match(section.heading, /[一-龥]/);
-      assert.match(await call('focus-page-section', { section: section.id }), /^Focused/);
+      assert.match(await call('focus-page-section', { section: section.id }), /^已定位到/);
     }
-    if (area === 'mods') assert.match(await page.$eval('[data-slide-caption]', el => el.textContent), /角色选择/);
+    if (area === 'mods') {
+      assert.match(await page.$eval('[data-slide-caption]', el => el.textContent), /角色选择/);
+      const mod = JSON.parse(await call('get-mod-details'));
+      assert.match(mod.mod, /水月模组/);
+      assert.equal(mod.featuredCards.find(card => card.name === '升格').cost, '2');
+    }
     if (area === 'zine') assert.match(await call('read-zine-piece', { piece: 'intro' }), /实验诗/);
     if (area === 'projects') assert.match(await call('get-fluid-simulation'), /求解器/);
     if (area === 'research') {

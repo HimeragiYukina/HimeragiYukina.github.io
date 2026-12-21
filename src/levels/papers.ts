@@ -11,15 +11,15 @@ function tpacTalk(): string {
   return `
     <section class="research-talk">
       <h2>${headingText('TALKS & PRESENTATIONS')}</h2>
-      <article class="item-card">
+      <article class="item-card" data-talk="tpac-2026-webmcp">
         <div class="talk-meta">
           <strong>W3C TPAC 2026</strong>
           <time datetime="2026-10-28T09:00:00Z">${tr('28 October 2026', '2026 年 10 月 28 日')}</time>
         </div>
         <h3 class="ic-title">${tr(TPAC_TITLE, '扩展 WebMCP：工具生成、智能体集成与生态发展')}</h3>
         ${tr('', `<p class="talk-original" lang="en">${TPAC_TITLE}</p>`)}
-        <p class="talk-chair">${tr('Yunhao Luo and Wei Fang · Huawei Canada', 'Yunhao Luo、Wei Fang · 华为加拿大')}<br>
-          ${tr('Breakout session chaired by Yunhao Luo', '分组讨论 · 主持人：Yunhao Luo')}</p>
+        <p class="talk-chair"><span data-author>Yunhao Luo</span>${tr(' and ', '、')}<span data-author>Wei Fang</span> · <span data-affiliation>${tr('Huawei Canada', '华为加拿大')}</span><br>
+          ${tr('Breakout session chaired by ', '分组讨论 · 主持人：')}<span data-chair>Yunhao Luo</span></p>
         <figure class="ic-teaser-fig">
           <a href="${agentLoop}" target="_blank" rel="noopener" aria-label="${tr('Open full-size agent loop diagram in a new tab', '在新标签页中查看智能体循环原图')}">
             <img class="ic-teaser" src="${agentLoop}" width="1854" height="816"
@@ -27,7 +27,7 @@ function tpacTalk(): string {
           </a>
           <figcaption class="credit">${tr('WebMCP in the agent loop · Slide 12 · Click the diagram to enlarge', '智能体如何在观察、决策与执行中使用 WebMCP · 第 12 页 · 点击图片查看原图')}</figcaption>
         </figure>
-        <p>${tr(
+        <p data-summary>${tr(
           'How can a website offer tools that agents can reuse across different tasks? At TPAC, I presented our work on generating WebMCP tools from page states and testing them in WebArena. We compared four ways of integrating tools into web agents, measuring task success, token usage, and action counts.',
           '网站如何为智能体提供能在不同任务中复用的工具？我在 TPAC 上介绍了我们如何根据页面状态生成 WebMCP 工具，并在 WebArena 中进行测试。我们比较了四种将工具集成到 Web 智能体中的方案，评估了任务成功率、令牌消耗量和操作次数。',
         )}</p>

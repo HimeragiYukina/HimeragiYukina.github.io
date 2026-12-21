@@ -34,7 +34,7 @@ It is designed for recruiters, research collaborators, and technical reviewers w
 | Home | `walk-hero-to-landmark`, `get-hero-status` |
 | Every content page | `get-page-overview`, `focus-page-section` — redefined for the current page |
 | Projects | `get-fluid-simulation` |
-| Research | `get-publications`, `get-citation`, `copy-citation` |
+| Research | `get-talks`, `get-publications`, `get-citation`, `copy-citation` |
 | Mods | `get-mod-details`, `goto_workshop_page` |
 | The Zine | `read-zine-piece` |
 | About | `get-photography-captions` |

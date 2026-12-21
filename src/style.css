@@ -1073,6 +1073,7 @@ body { background: transparent; }
     rgba(6, 8, 13, 0.62);
   scrollbar-width: thin;
   scrollbar-color: #3a3d46 transparent;
+  scroll-padding-top: calc(var(--topbar-h, 70px) + 16px);
   /* The article scrim paints through the cutout areas; only its content box
      is inset into the unobstructed inner rectangle. */
   padding-left: var(--safe-left);

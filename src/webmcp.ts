@@ -18,7 +18,7 @@
  *      · every article page: get-page-overview, focus-page-section (the same
  *        names are re-registered with page-specific descriptions and schemas)
  *      · projects only: get-fluid-simulation
- *      · research only: get-publications, get-citation, copy-citation
+ *      · research only: get-talks, get-publications, get-citation, copy-citation
  *      · mods only: get-mod-details, goto_workshop_page
  *      · zine only: read-zine-piece
  *      · about only: get-photography-captions
@@ -43,7 +43,7 @@ interface ToolDefinition {
   title: string;
   description: string;
   inputSchema: Record<string, unknown>;
-  execute: (params: any, options?: ToolExecuteOptions) => Promise<string | null> | string | null;
+  execute: (params: any, options?: ToolExecuteOptions) => Promise<string | null> | string | Record<string, unknown> | null;
   annotations?: ToolAnnotations;
 }
 interface ModelContext {
@@ -82,6 +82,7 @@ interface PageSection {
   id: string;
   heading: string;
   description: string;
+  descriptionZh: string;
 }
 interface PageContext {
   label: string;
@@ -105,55 +106,55 @@ const PAGE_CONTEXTS: Record<ArticleArea, PageContext> = {
   projects: {
     label: 'Projects / Fluid Simulation',
     sections: [
-      { id: 'overview', heading: 'Fluid Simulation', description: 'project summary' },
-      { id: 'test-scenes', heading: 'TEST SCENES', description: 'six recorded simulation scenarios' },
-      { id: 'system-capabilities', heading: 'SYSTEM CAPABILITIES', description: 'solver, rendering, boundaries, and platform support' },
-      { id: 'experiment-setup', heading: 'EXPERIMENT SETUP', description: 'hardware used for the captured tests' },
-      { id: 'references', heading: 'REFERENCES', description: 'technical references' },
+      { id: 'overview', heading: 'Fluid Simulation', description: 'project summary', descriptionZh: '项目概况' },
+      { id: 'test-scenes', heading: 'TEST SCENES', description: 'six recorded simulation scenarios', descriptionZh: '六个模拟测试场景录像' },
+      { id: 'system-capabilities', heading: 'SYSTEM CAPABILITIES', description: 'solver, rendering, boundaries, and platform support', descriptionZh: '求解器、渲染、边界处理与平台支持' },
+      { id: 'experiment-setup', heading: 'EXPERIMENT SETUP', description: 'hardware used for the captured tests', descriptionZh: '测试所用硬件' },
+      { id: 'references', heading: 'REFERENCES', description: 'technical references', descriptionZh: '技术参考资料' },
     ],
   },
   research: {
     label: 'Research',
     sections: [
-      { id: 'overview', heading: 'Research', description: 'research overview' },
-      { id: 'talks', heading: 'TALKS & PRESENTATIONS', description: 'W3C TPAC 2026 WebMCP breakout' },
-      { id: 'publications', heading: 'PUBLICATIONS', description: 'MIG 2021 paper' },
-      { id: 'cite', heading: 'CITE', description: 'BibTeX citation' },
-      { id: 'collaboration', heading: 'COLLABORATION', description: 'collaboration statement' },
+      { id: 'overview', heading: 'Research', description: 'research overview', descriptionZh: '研究概况' },
+      { id: 'talks', heading: 'TALKS & PRESENTATIONS', description: 'W3C TPAC 2026 WebMCP breakout', descriptionZh: 'W3C TPAC 2026 WebMCP 分组讨论' },
+      { id: 'publications', heading: 'PUBLICATIONS', description: 'MIG 2021 paper', descriptionZh: 'MIG 2021 论文' },
+      { id: 'cite', heading: 'CITE', description: 'BibTeX citation', descriptionZh: 'BibTeX 引用格式' },
+      { id: 'collaboration', heading: 'COLLABORATION', description: 'collaboration statement', descriptionZh: '科研合作方向' },
     ],
   },
   mods: {
     label: 'Mods / Mizuki Mod',
     sections: [
-      { id: 'overview', heading: 'Mizuki Mod', description: 'mod overview, gallery, and links' },
-      { id: 'workshop', heading: 'NOW ON STEAM WORKSHOP', description: 'installation and source links' },
-      { id: 'mechanic', heading: 'THE MECHANIC — NERVOUS IMPAIRMENT', description: 'the core risk-reward mechanic' },
-      { id: 'featured-cards', heading: 'FEATURED CARDS', description: 'six representative cards' },
-      { id: 'card-pool', heading: 'THE CARD POOL', description: 'card-pool composition' },
-      { id: 'relics', heading: 'NOTABLE RELICS', description: 'three representative relics' },
-      { id: 'copyright', heading: 'COPYRIGHT', description: 'fan-work rights and attribution' },
+      { id: 'overview', heading: 'Mizuki Mod', description: 'mod overview, gallery, and links', descriptionZh: '模组简介、图集与链接' },
+      { id: 'workshop', heading: 'NOW ON STEAM WORKSHOP', description: 'installation, settings, and source links', descriptionZh: '安装、设置与源码链接' },
+      { id: 'mechanic', heading: 'THE MECHANIC — NERVOUS IMPAIRMENT', description: 'the core risk-reward mechanic', descriptionZh: '神经损伤与风险权衡' },
+      { id: 'featured-cards', heading: 'FEATURED CARDS', description: 'six representative cards', descriptionZh: '六张代表性卡牌' },
+      { id: 'card-pool', heading: 'THE CARD POOL', description: 'card-pool composition', descriptionZh: '卡池构成' },
+      { id: 'relics', heading: 'NOTABLE RELICS', description: 'three representative relics', descriptionZh: '三件代表性遗物' },
+      { id: 'copyright', heading: 'COPYRIGHT', description: 'fan-work rights and attribution', descriptionZh: '同人作品版权与署名' },
     ],
   },
   zine: {
     label: 'The Zine / experimental Poetry',
     sections: [
-      { id: 'overview', heading: 'experimental Poetry', description: 'zine cover and introduction' },
-      { id: 'intro', heading: 'Intro', description: 'welcome to the zine' },
-      { id: 'sweet-dreamer', heading: 'Sweet Dreamer', description: 'poem' },
-      { id: 'compress-the-world', heading: 'Compress the World!', description: 'poem' },
-      { id: 'stars', heading: 'Stars', description: 'poem' },
-      { id: 'behavior-tree', heading: 'Behavior Tree During the COVID-19 Pandemic', description: 'interactive-structure poem' },
-      { id: 'postscript', heading: 'Postscript', description: 'author reflection' },
-      { id: 'works-cited', heading: 'Works Cited', description: 'sources and attributions' },
+      { id: 'overview', heading: 'experimental Poetry', description: 'zine cover and introduction', descriptionZh: '诗集封面与简介' },
+      { id: 'intro', heading: 'Intro', description: 'welcome to the zine', descriptionZh: '诗集导言' },
+      { id: 'sweet-dreamer', heading: 'Sweet Dreamer', description: 'poem', descriptionZh: '诗歌' },
+      { id: 'compress-the-world', heading: 'Compress the World!', description: 'poem', descriptionZh: '诗歌' },
+      { id: 'stars', heading: 'Stars', description: 'poem', descriptionZh: '诗歌' },
+      { id: 'behavior-tree', heading: 'Behavior Tree During the COVID-19 Pandemic', description: 'interactive-structure poem', descriptionZh: '互动诗歌' },
+      { id: 'postscript', heading: 'Postscript', description: 'author reflection', descriptionZh: '作者后记' },
+      { id: 'works-cited', heading: 'Works Cited', description: 'sources and attributions', descriptionZh: '参考资料与署名' },
     ],
   },
   about: {
     label: 'About',
     sections: [
-      { id: 'overview', heading: 'About', description: 'page introduction' },
-      { id: 'about-me', heading: 'ABOUT ME', description: 'professional biography' },
-      { id: 'interests', heading: 'INTERESTS', description: 'interests and photography' },
-      { id: 'webmcp-interface', heading: 'WEBMCP INTERFACE', description: 'the site’s agent-facing tools' },
+      { id: 'overview', heading: 'About', description: 'page introduction', descriptionZh: '页面简介' },
+      { id: 'about-me', heading: 'ABOUT ME', description: 'professional biography', descriptionZh: '个人履历' },
+      { id: 'interests', heading: 'INTERESTS', description: 'interests and photography', descriptionZh: '兴趣爱好与摄影作品' },
+      { id: 'webmcp-interface', heading: 'WEBMCP INTERFACE', description: 'the site’s agent-facing tools', descriptionZh: '供智能体使用的网站工具' },
     ],
   },
 };
@@ -187,7 +188,7 @@ function tourPlans(): Record<TourGoal, TourPlan> {
       steps: [
         { page: 'projects', section: 'overview', label: tr('Start with the simulator', '了解模拟器'), reason: tr('Project scope and recorded test scenes', '项目概况与测试场景录像') },
         { page: 'projects', section: 'system-capabilities', label: tr('Inspect capabilities', '查看系统功能'), reason: tr('Solver, rendering, boundary, and platform details', '求解器、渲染、边界处理与平台支持') },
-        { page: 'research', section: 'overview', label: tr('Review the research', '查阅研究成果'), reason: tr('Physics-based control and publication evidence', '基于物理的控制方法与论文') },
+        { page: 'research', section: 'publications', label: tr('Review the research', '查阅研究成果'), reason: tr('Physics-based control and publication evidence', '基于物理的控制方法与论文') },
         { page: 'mods', section: 'mechanic', label: tr('Study a game system', '分析游戏机制'), reason: tr('A complete risk-reward mechanic in a shipped mod', '已发布模组中的风险与收益设计') },
       ],
     },
@@ -220,6 +221,7 @@ const PAGE_SCOPED_NAMES = new Set([
   'get-page-overview',
   'focus-page-section',
   'get-fluid-simulation',
+  'get-talks',
   'get-publications',
   'get-citation',
   'copy-citation',
@@ -258,6 +260,7 @@ export function describeTools(): ToolDoc[] {
     { name: 'get-page-overview', summary: tr('returns the active content as structured JSON', '以结构化 JSON 返回当前页面内容'), readOnly: true, scope: 'content' },
     { name: 'focus-page-section', summary: tr('scrolls to and highlights a section', '滚动到指定章节并高亮显示'), readOnly: false, scope: 'content' },
     { name: 'get-fluid-simulation', summary: tr('returns test scenes and technical capabilities for the fluid simulator', '获取流体模拟器的测试场景和技术特性'), readOnly: true, scope: 'projects' },
+    { name: 'get-talks', summary: tr('returns conference talks, authors, dates, slides, and related resources', '返回学术报告、作者、日期、演示文稿及相关资料'), readOnly: true, scope: 'research' },
     { name: 'get-publications', summary: tr('returns first-author publications as structured JSON', '以结构化 JSON 返回第一作者论文信息'), readOnly: true, scope: 'research' },
     { name: 'get-citation', summary: tr('returns the complete BibTeX citation without copying it', '获取完整的 BibTeX 引用条目，不写入剪贴板'), readOnly: true, scope: 'research' },
     { name: 'copy-citation', summary: tr('copies the complete BibTeX citation to the clipboard', '将完整的 BibTeX 引用条目复制到剪贴板'), readOnly: false, scope: 'research' },
@@ -331,13 +334,9 @@ function createPortfolioTour(goal: TourGoal, router: Router): string {
       buttons.forEach((candidate) => candidate.classList.remove('is-current'));
       button.classList.add('is-current');
       if (step.page !== 'home') {
-        // Give a newly arrived visitor the page's own introduction before
-        // jumping deeper. Selecting the stop again focuses its exact section.
-        focusPageSection(step.page, arrivingOnNewPage ? 'overview' : (step.section ?? 'overview'));
+        focusPageSection(step.page, step.section ?? 'overview');
       }
-      status.textContent = arrivingOnNewPage && step.page !== 'home'
-        ? tr(`Arrived at ${step.label} with the page introduction in view. Select this stop again to focus its section.`, `已到达「${step.label}」，正在显示页面简介。再次选择此站可定位到相应章节。`)
-        : tr(`Now sharing ${step.label}. The visitor and agent are on the same page state.`, `正在共同浏览「${step.label}」。访客与智能体的页面状态已同步。`);
+      status.textContent = tr(`Now sharing ${step.label}. The visitor and agent are on the same page state.`, `正在共同浏览「${step.label}」。访客与智能体的页面状态已同步。`);
     });
     buttons.push(button);
     item.appendChild(button);
@@ -445,6 +444,7 @@ export function initWebMCP(router: Router, home: HomeLevel): void {
     execute: () => {
       const visibleBio = document.querySelector<HTMLElement>('.article.about #about-me');
       if (visibleBio) return cleanText(visibleBio.textContent).replace(/^(?:ABOUT ME|关于我)\s*/i, '');
+      if (getLang() === 'zh') return `${aboutMeText()}\n\n使用 goto-site-page({ page: "about" }) 前往关于页，查看更多个人介绍、兴趣爱好和 WebMCP 工具。`;
       return `${aboutMeText()}\n\n(You are not on the About page. To see this in context — alongside interests and the WebMCP tools — go there with goto-site-page({ page: "about" }).)`;
     },
   });
@@ -577,11 +577,13 @@ function pageOverview(area: ArticleArea): string {
     .filter((link) => !link.closest('.site-footer'))
     .map((link) => ({ label: cleanText(link.textContent), url: link.href }))
     .filter((link) => link.label && !seenLinks.has(link.url) && seenLinks.add(link.url));
-  const sections = config.sections.map(({ id, heading, description }) => ({ id, heading: headingText(heading), description }));
+  const sections = config.sections.map(({ id, heading, description, descriptionZh }) => ({
+    id, heading: headingText(heading), description: tr(description, descriptionZh),
+  }));
 
   return JSON.stringify({
     page: area,
-    label: config.label,
+    label: tr(config.label, trPageName(area)),
     title: cleanText(root.querySelector('h1')?.textContent),
     summary,
     sections,
@@ -598,19 +600,14 @@ function focusPageSection(area: ArticleArea, sectionId: string): string {
   const heading = articleHeading(area, section.heading);
   if (!heading) return `The "${section.heading}" section is not available right now.`;
 
-  // Every article opens with an abstract immediately after its H1. Treat that
-  // paragraph as the overview focus target so a new page starts with context.
-  const intro = sectionId === 'overview'
-    ? articleRoot(area)?.querySelector<HTMLElement>('.abstract')
-    : null;
-  const target = (intro ?? heading.closest('section, .zine-paper') ?? heading) as HTMLElement;
+  const intro = sectionId === 'overview' ? articleRoot(area)?.querySelector('.abstract') : null;
+  const target = intro ?? heading.closest('section, .zine-paper') ?? heading;
   document.querySelectorAll('.webmcp-focus').forEach((el) => el.classList.remove('webmcp-focus'));
-  // Centering keeps the focused content clear of the liquid-glass top bar,
-  // whose responsive height overlays the top of every article page.
-  target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  // Anchor the heading, even when the highlighted section spans several screens.
+  heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
   target.classList.add('webmcp-focus');
   window.setTimeout(() => target.classList.remove('webmcp-focus'), 1800);
-  return `Focused "${section.heading}" on ${config.label}.`;
+  return tr(`Focused "${section.heading}" on ${config.label}.`, `已定位到「${trPageName(area)}」中的「${headingText(section.heading)}」。`);
 }
 
 function registerArticleTools(area: ArticleArea, signal: AbortSignal): void {
@@ -678,6 +675,39 @@ function registerArticleTools(area: ArticleArea, signal: AbortSignal): void {
   }
 
   if (area === 'research') {
+    void register(
+      {
+        name: 'get-talks',
+        title: 'Get conference talks',
+        description: 'List conference talks and breakout sessions, including TPAC, with authors, chair, date, summary, diagram, slides, agenda, and minutes. For papers use get-publications.',
+        inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+        annotations: { readOnlyHint: true, untrustedContentHint: false },
+        execute: () => {
+          const root = articleRoot('research');
+          if (!root) return { error: 'Open the Research page to read talks.' };
+          const talks = [...root.querySelectorAll<HTMLElement>('[data-talk]')].map((card) => {
+            const text = (selector: string) => cleanText(card.querySelector(selector)?.textContent);
+            const title = text('.ic-title');
+            return {
+              id: card.dataset.talk,
+              title,
+              originalTitle: text('.talk-original') || title,
+              event: text('.talk-meta strong'),
+              date: card.querySelector('time')?.dateTime,
+              authors: [...card.querySelectorAll('[data-author]')].map(author => cleanText(author.textContent)),
+              affiliation: text('[data-affiliation]'),
+              chair: text('[data-chair]'),
+              summary: text('[data-summary]'),
+              diagramUrl: card.querySelector<HTMLAnchorElement>('figure a')?.href,
+              links: [...card.querySelectorAll<HTMLAnchorElement>('.article-links a')]
+                .map(link => ({ label: cleanText(link.textContent), url: link.href })),
+            };
+          });
+          return { talks };
+        },
+      },
+      signal,
+    );
     void register(
       {
         name: 'get-publications',
@@ -763,7 +793,7 @@ function registerArticleTools(area: ArticleArea, signal: AbortSignal): void {
             type: cleanText(card.querySelector('.c-type')?.textContent),
           }));
           return JSON.stringify({
-            mod: 'Mizuki Mod for Slay the Spire',
+            mod: tr('Mizuki Mod for Slay the Spire', '《杀戮尖塔》水月模组'),
             summary: cleanText(root.querySelector('.abstract')?.textContent),
             stats,
             coreMechanic: clipText(sectionText('mods', 'THE MECHANIC — NERVOUS IMPAIRMENT'), 480),
