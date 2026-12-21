@@ -57,9 +57,9 @@ export interface POI {
 
 export const POIS: POI[] = [
   { id: 'bonfire', label: 'Fast Travel', sub: 'Rest and travel between pages', verb: 'REST', action: 'menu', tx: 16, ty: 11.5, radius: 30, labelDy: -40, sprite: 'bonfireBase', spriteDx: 0, spriteDy: 0, shadowDx: 0, shadowDy: 0 },
-  { id: 'projects', label: 'Projects', sub: 'Non-academic projects', verb: 'DESCEND', action: 'projects', tx: 9, ty: 12, radius: 34, labelDy: -8, sprite: 'pit', spriteDx: 0, spriteDy: 1, shadowDx: 0, shadowDy: 0, hitbox: { dx: -16, dy: -15, w: 32, h: 14 } },
-  { id: 'research', label: 'Research', sub: "Research projects and publications", verb: 'ENTER', action: 'research', tx: 23, ty: 11, radius: 28, labelDy: -36, sprite: 'mansion', spriteDx: 0, spriteDy: 0, shadowDx: -1, shadowDy: -3 },
+  { id: 'research', label: 'Research', sub: "Research talks and publications", verb: 'ENTER', action: 'research', tx: 23, ty: 11, radius: 28, labelDy: -36, sprite: 'mansion', spriteDx: 0, spriteDy: 0, shadowDx: -1, shadowDy: -3 },
   { id: 'mods', label: 'Mods', sub: 'Mods for video games', verb: 'ENTER', action: 'mods', tx: 20.5, ty: 15, radius: 28, labelDy: -28, sprite: 'smithy', spriteDx: 0, spriteDy: 0, shadowDx: 0, shadowDy: -2 },
+  { id: 'projects', label: 'Projects', sub: 'Non-academic projects', verb: 'DESCEND', action: 'projects', tx: 9, ty: 12, radius: 34, labelDy: -8, sprite: 'pit', spriteDx: 0, spriteDy: 1, shadowDx: 0, shadowDy: 0, hitbox: { dx: -16, dy: -15, w: 32, h: 14 } },
   { id: 'zine', label: 'Zine', sub: 'A poetry zine on a painter\'s easel', verb: 'READ', action: 'zine', tx: 22, ty: 6.5, radius: 26, labelDy: -32, sprite: 'easel', spriteDx: 0, spriteDy: 0, shadowDx: 0, shadowDy: 0 },
   { id: 'about', label: 'About', sub: 'About me, this site, and its WebMCP tools', verb: 'INSPECT', action: 'about', tx: 13, ty: 6, radius: 28, labelDy: -42, sprite: 'monument', spriteDx: 0, spriteDy: 0, shadowDx: 0, shadowDy: 0 },
 ];

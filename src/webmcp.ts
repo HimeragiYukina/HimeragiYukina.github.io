@@ -115,7 +115,9 @@ const PAGE_CONTEXTS: Record<ArticleArea, PageContext> = {
   research: {
     label: 'Research',
     sections: [
-      { id: 'overview', heading: 'Research', description: 'publication overview and links' },
+      { id: 'overview', heading: 'Research', description: 'research overview' },
+      { id: 'talks', heading: 'TALKS & PRESENTATIONS', description: 'W3C TPAC 2026 WebMCP breakout' },
+      { id: 'publications', heading: 'PUBLICATIONS', description: 'MIG 2021 paper' },
       { id: 'cite', heading: 'CITE', description: 'BibTeX citation' },
       { id: 'collaboration', heading: 'COLLABORATION', description: 'collaboration statement' },
     ],
@@ -164,7 +166,7 @@ function tourPlans(): Record<TourGoal, TourPlan> {
       steps: [
         { page: 'about', section: 'about-me', label: tr('Meet Yunhao', '认识 Yunhao'), reason: tr('Current role, background, and research direction', '现任职务、个人经历与研究方向') },
         { page: 'projects', section: 'system-capabilities', label: tr('Review technical work', '查看技术项目'), reason: tr('GPU simulation and real-time systems experience', 'GPU 模拟与实时系统开发经验') },
-        { page: 'research', section: 'overview', label: tr('See published research', '阅读已发表的研究'), reason: tr('First-author work and recognition', '第一作者论文与获奖情况') },
+        { page: 'research', section: 'publications', label: tr('See published research', '阅读已发表的研究'), reason: tr('First-author work and recognition', '第一作者论文与获奖情况') },
         { page: 'mods', section: 'overview', label: tr('See a shipped creative project', '体验已发布的作品'), reason: tr('Product scope, systems design, and community use', '项目规模、系统设计和社区使用情况') },
       ],
     },
@@ -172,7 +174,8 @@ function tourPlans(): Record<TourGoal, TourPlan> {
       title: tr('Research collaboration tour', '科研合作导览'),
       introduction: tr('A route through research results, collaboration interests, and related technical foundations.', '了解研究成果、合作意向和相关技术基础。'),
       steps: [
-        { page: 'research', section: 'overview', label: tr('Read the publication', '阅读论文'), reason: tr('Research topic, paper, video, and award', '研究主题、论文、视频与奖项') },
+        { page: 'research', section: 'talks', label: tr('Explore WebMCP', '了解 WebMCP'), reason: tr('W3C TPAC 2026 breakout and slides', 'W3C TPAC 2026 分组讨论与演示文稿') },
+        { page: 'research', section: 'publications', label: tr('Read the publication', '阅读论文'), reason: tr('Hand control, preprint, and award', '人手运动控制、预印本与奖项') },
         { page: 'research', section: 'collaboration', label: tr('Explore collaboration', '了解科研合作'), reason: tr('Current questions and collaboration direction', '研究问题与合作方向') },
         { page: 'projects', section: 'overview', label: tr('Inspect applied research', '查看应用研究'), reason: tr('Real-time GPU fluid simulation work', '实时 GPU 流体模拟') },
         { page: 'about', section: 'about-me', label: tr('Review the biography', '阅读个人简介'), reason: tr('Research trajectory and current focus', '研究经历与当前方向') },
@@ -203,9 +206,9 @@ function tourPlans(): Record<TourGoal, TourPlan> {
       introduction: tr('A six-stop route across every area of the portfolio.', '共六站，遍览作品集的所有区域。'),
       steps: [
         { page: 'home', label: tr('Home world', '主页'), reason: tr('Learn the map and navigation metaphor', '熟悉地图与导航方式') },
-        { page: 'projects', section: 'overview', label: tr('Projects', '项目'), reason: tr('Real-time GPU fluid simulation', '实时 GPU 流体模拟') },
-        { page: 'research', section: 'overview', label: tr('Research', '研究'), reason: tr('Publication and collaboration', '论文与科研合作') },
+        { page: 'research', section: 'overview', label: tr('Research', '研究'), reason: tr('Talks and publications', '学术报告与论文') },
         { page: 'mods', section: 'overview', label: tr('Mods', '模组'), reason: tr('A complete Slay the Spire character', '为《杀戮尖塔》制作的完整角色') },
+        { page: 'projects', section: 'overview', label: tr('Projects', '项目'), reason: tr('Real-time GPU fluid simulation', '实时 GPU 流体模拟') },
         { page: 'zine', section: 'intro', label: tr('The Zine', '诗集'), reason: tr('Experimental poetry', '实验诗') },
         { page: 'about', section: 'about-me', label: tr('About', '关于'), reason: tr('Biography, interests, and photography', '个人简介、兴趣爱好与摄影作品') },
       ],
@@ -685,9 +688,9 @@ function registerArticleTools(area: ArticleArea, signal: AbortSignal): void {
         execute: () => {
           const root = articleRoot('research');
           if (!root) return 'The Research page is not mounted.';
-          return JSON.stringify([...root.querySelectorAll<HTMLElement>('.item-card')].map((card) => {
+          return JSON.stringify([...root.querySelectorAll<HTMLElement>('[data-publication]')].map((card) => {
             const venueAndYear = cleanText(card.querySelector('.ic-type')?.textContent);
-            const yearMatch = venueAndYear.match(/,\s*(\d{4})$/);
+            const yearMatch = venueAndYear.match(/[,，]\s*(\d{4})$/);
             const links = [...card.querySelectorAll<HTMLAnchorElement>('.article-links a')]
               .map((link) => ({ label: cleanText(link.textContent), url: link.href }));
             const doiUrl = links.find((link) => link.url.startsWith('https://doi.org/'))?.url;

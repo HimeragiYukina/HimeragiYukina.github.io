@@ -10,7 +10,7 @@ It is designed for recruiters, research collaborators, and technical reviewers w
 | --- | --- | --- |
 | Bonfire | **Fast Travel** | Navigation to all site areas |
 | The Pit | **Projects** | Technical overview and recorded demonstrations of the real-time GPU fluid simulator developed at Ubisoft Montreal |
-| The Mansion | **Research** | First-author publication: *Catching and Throwing Control of a Physically Simulated Hand* (MIG '21, Best Presentation Award) |
+| The Mansion | **Research** | W3C TPAC 2026 breakout [*Extending WebMCP*](https://github.com/w3c/tpac2026-breakouts/issues/36) and first-author publication *Catching and Throwing Control of a Physically Simulated Hand* (MIG '21, Best Presentation Award) |
 | The Smithy | **Mods** | Mizuki Mod, a complete custom character for *Slay the Spire* with 78 cards and custom mechanics |
 | The Easel | **Zine** | A modern poetry zine presented page by page |
 | The Monument | **About** | Biography, interests, photography, and the site's WebMCP tools |

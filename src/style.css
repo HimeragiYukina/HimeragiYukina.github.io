@@ -1295,6 +1295,34 @@ body { background: transparent; }
   color: var(--gold);
   margin: 0 0 10px;
 }
+.research-talk .talk-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(201,169,89,0.3);
+  font-size: 14px;
+  color: var(--ink-dim);
+}
+.talk-meta strong { font-family: var(--display); color: var(--gold); letter-spacing: 0.06em; }
+.research-talk .item-card .ic-title {
+  line-height: 1.45;
+  letter-spacing: 0.04em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.research-talk .talk-original { font-size: 14px; line-height: 1.4; margin: 4px 0 0; color: var(--ink-dim); }
+.research-talk .talk-chair { font-size: 14px; color: var(--gold); margin-top: 6px; }
+.research-talk .ic-teaser-fig { margin-bottom: 16px; }
+.research-talk .ic-teaser-fig a { display: block; border: none; cursor: zoom-in; }
+.research-talk .ic-teaser-fig .ic-teaser { padding: 0; background-color: #f8f8f8; }
+.research-talk .article-links a:first-child { color: var(--soul); border-color: currentColor; }
+@media (max-width: 520px) {
+  .research-talk .item-card { padding: 16px; }
+}
 /* photography wall on the about page — casual, scattered polaroids in
    liquid-glass frames (no backdrop-filter needed over the flat article
    background). A wrapping flex wall: every photo keeps its original ratio

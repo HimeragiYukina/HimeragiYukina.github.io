@@ -105,6 +105,8 @@ try {
 
   await waitForToolCount('home');
   await assertRoute('home');
+  const navLabels = () => page.$$eval('.tb-map-item', items => items.map(item => item.textContent));
+  assert.deepEqual(await navLabels(), ['Home', 'Research', 'Mods', 'Projects', 'Zine', 'About']);
   console.log('checked home');
 
   const biographyState = await page.evaluate(async () => {
@@ -146,8 +148,12 @@ try {
   await page.click('[data-lang-toggle]');
   await page.click('[data-lang="zh"]');
   assert.equal(await page.$eval('html', el => el.lang), 'zh-CN');
+  const chineseNav = ['主页', '研究', '模组', '项目', '诗集', '关于'];
+  assert.deepEqual(await navLabels(), chineseNav);
   assert.equal(await page.$eval('#portfolio-tour h2', el => el.textContent), '技术评审导览');
   await checkChineseUI('.hud-hint, .hud-name small, .pl-name, #portfolio-tour small');
+  await call('create-portfolio-tour', { goal: 'complete-tour' });
+  assert.deepEqual(await page.$$eval('#portfolio-tour strong', stops => stops.map(el => el.textContent)), chineseNav);
   await page.reload();
   await waitForToolCount('home');
   assert.equal(await page.$eval('[data-lang-code]', el => el.textContent), '中');
@@ -163,11 +169,32 @@ try {
     about: '.webmcp-tool-group h3, .photo-card .credit',
   };
   const titles = { projects: '流体模拟', research: '研究', mods: '水月模组', zine: '实验诗', about: '关于' };
+  const checkResearch = async () => {
+    const overview = JSON.parse(await call('get-page-overview'));
+    const talk = overview.sections.find(section => section.id === 'talks');
+    assert.ok(talk && overview.sections.some(section => section.id === 'publications'));
+    const diagram = await page.$eval('.research-talk figure img', async img => {
+      await img.decode();
+      return img.alt.length > 0 && img.naturalWidth === 1854 && img.closest('a').href === img.src;
+    });
+    assert.ok(diagram, 'the TPAC diagram should open at full resolution');
+    const urls = await page.$$eval('.research-talk .article-links a', links => links.map(link => link.href));
+    assert.equal(urls.length, 4);
+    assert.ok(urls.every(url => overview.links.some(link => link.url === url)));
+    assert.ok(urls.includes('https://github.com/w3c/tpac2026-breakouts/issues/36'));
+    await call('focus-page-section', { section: talk.id });
+    assert.equal(await page.$eval('.research-talk.webmcp-focus h2', el => el.textContent), talk.heading);
+    const papers = JSON.parse(await call('get-publications'));
+    assert.equal(papers.length, 1);
+    assert.equal(papers[0].year, 2021);
+    assert.equal(papers[0].doi, '10.1145/3487983.3488300');
+  };
   const results = { home: EXPECTED.home.length };
-  for (const area of ['projects', 'research', 'mods', 'zine', 'about']) {
+  for (const area of ['research', 'mods', 'projects', 'zine', 'about']) {
     await goToArea(area);
     await waitForToolCount(area);
     await assertRoute(area);
+    if (area === 'research') await checkResearch();
     const original = await page.title();
     const fontSelector = labels[area] + ', .site-footer, .article code, .zine-paper pre';
     const englishFonts = await fontStyles(fontSelector);
@@ -206,7 +233,7 @@ try {
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     });
     const clipped = await page.evaluate(() =>
-      [...document.querySelectorAll('.article h1, .abstract, .mod-table, .hud-avatar, [data-lang-toggle]')]
+      [...document.querySelectorAll('.article h1, .abstract, .mod-table, .hud-avatar, [data-lang-toggle], .research-talk a, .research-talk h3')]
         .filter(el => el.getBoundingClientRect().right > innerWidth + 1)
         .map(el => el.className));
     assert.deepEqual(clipped, [], area + ' overflows the mobile viewport');
@@ -225,7 +252,10 @@ try {
     if (area === 'mods') assert.match(await page.$eval('[data-slide-caption]', el => el.textContent), /角色选择/);
     if (area === 'zine') assert.match(await call('read-zine-piece', { piece: 'intro' }), /实验诗/);
     if (area === 'projects') assert.match(await call('get-fluid-simulation'), /求解器/);
-    if (area === 'research') assert.match(await call('get-citation'), /Catching and Throwing/);
+    if (area === 'research') {
+      await checkResearch();
+      assert.match(await call('get-citation'), /Catching and Throwing/);
+    }
     if (area === 'about') assert.match(await call('get-photography-captions'), /芝加哥/);
     await call('set-language', { language: 'en' });
     assert.equal(await page.title(), original);

@@ -122,7 +122,7 @@ type PoiField = 'label' | 'sub' | 'verb';
 const POI_ZH: Record<string, Record<PoiField, string>> = {
   bonfire: { label: '快速传送', sub: '休憩，在各个区域间传送', verb: '休憩' },
   projects: { label: '项目', sub: '非学术项目', verb: '下行' },
-  research: { label: '研究', sub: '我的研究项目与论文', verb: '进入' },
+  research: { label: '研究', sub: '学术报告与论文', verb: '进入' },
   mods: { label: '模组', sub: '我为游戏制作的模组', verb: '进入' },
   about: { label: '关于', sub: '关于我、本站及其 WebMCP 工具', verb: '查看' },
   zine: { label: '诗集', sub: '画架上的现代诗小册子', verb: '翻阅' },
@@ -165,6 +165,8 @@ const HEADINGS_ZH: Record<string, string> = {
   "EXPERIMENT SETUP": '实验环境',
   "REFERENCES": '参考文献',
   "Research": '研究',
+  "TALKS & PRESENTATIONS": '学术报告',
+  "PUBLICATIONS": '学术论文',
   "CITE": '引用格式',
   "COLLABORATION": '合作研究',
   "Mizuki Mod": '水月模组',

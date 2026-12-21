@@ -19,7 +19,7 @@ const PAGE_METADATA: Record<string, PageMetadata> = {
   research: {
     title: 'Research — Yunhao Luo',
     description:
-      "Read Yunhao Luo's MIG '21 research on catching and throwing control for a physically simulated hand, including the abstract, paper, and BibTeX citation.",
+      "Explore Yunhao Luo's WebMCP breakout at W3C TPAC 2026 and MIG 2021 paper on catching and throwing with a physically simulated hand.",
   },
   mods: {
     title: 'Mizuki Mod — Yunhao Luo',
@@ -41,7 +41,7 @@ const PAGE_METADATA: Record<string, PageMetadata> = {
 const PAGE_METADATA_ZH: Record<string, PageMetadata> = {
   home: { title: 'Yunhao Luo 的互动作品集 · WebMCP', description: '用键盘、鼠标或 WebMCP 工具探索暮色梦境，浏览 Yunhao Luo 的研究、流体模拟、游戏模组、诗集和摄影作品。' },
   projects: { title: '流体模拟 — Yunhao Luo', description: '了解 Yunhao Luo 在育碧蒙特利尔工作室采用基于位置的流体动力学方法（PBF）和 GPU 计算着色器开发的实时液体模拟器。' },
-  research: { title: '研究 — Yunhao Luo', description: '阅读 Yunhao Luo 在 MIG 2021 发表的论文《基于物理仿真的人手接物与投掷控制》，查看摘要、预印本和 BibTeX 引用格式。' },
+  research: { title: '研究 — Yunhao Luo', description: '查看 Yunhao Luo 在 W3C TPAC 2026 主持的 WebMCP 分组讨论、演示文稿与会议纪要，阅读 MIG 2021 论文《基于物理仿真的人手接物与投掷控制》。' },
   mods: { title: '水月模组 — Yunhao Luo', description: '探索 Yunhao Luo 为《杀戮尖塔》制作的水月模组，了解 78 张卡牌、原创机制和角色动画，前往 Steam 创意工坊订阅。' },
   zine: { title: '实验诗 — Yunhao Luo', description: '翻阅 Yunhao Luo 的互动现代诗集《实验诗》，欣赏视觉诗、分支式诗作和诗评。' },
   about: { title: '关于 Yunhao Luo — 人工智能研究员', description: '了解华为加拿大人工智能研究员 Yunhao Luo 在 Agentic Web、角色动画、物理仿真和实时渲染领域的工作。' },

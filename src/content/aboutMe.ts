@@ -16,13 +16,13 @@ const ABOUT_ME_HTML: string[] = [
    emerging standards for making the web agent-friendly — alongside a long-standing foundation in
    character animation, physics-based simulation, and real-time rendering. This site presents selected work: the real-time GPU
    liquid simulator developed at Ubisoft Montreal (<a href="#/projects">Projects</a>), my
-   first-author publication (<a href="#/research">Research</a>), and independent game
+   W3C TPAC 2026 talk and first-author publication (<a href="#/research">Research</a>), and independent game
    development (<a href="#/mods">Mods</a>).`,
 ];
 
 const ABOUT_ME_ZH = [
   `我是 <b>Yunhao Luo</b>，现任华为加拿大 Web 技术实验室人工智能研究员。此前，我在育碧 La Forge 研究实时 GPU 流体模拟。我在麦吉尔大学获得计算机科学硕士学位，硕士论文研究的是基于物理仿真的人手运动控制。该研究在 MIG 2021 上获得最佳报告奖。`,
-  `目前，我主要研究 <b>Agentic Web</b>，关注 AI 智能体如何代表用户与网站交互。我的研究方向包括 Web 智能体、网站生成，以及支持智能体调用网站功能的新兴 Web 标准。我也长期从事角色动画、物理仿真和实时渲染方面的研究。这里收录了我的部分作品，包括在育碧蒙特利尔工作室开发的实时 GPU 液体模拟器（<a href="#/projects">项目</a>）、我以第一作者身份发表的论文（<a href="#/research">研究</a>）和独立游戏开发作品（<a href="#/mods">模组</a>）。`,
+  `目前，我主要研究 <b>Agentic Web</b>，关注 AI 智能体如何代表用户与网站交互。我的研究方向包括 Web 智能体、网站生成，以及支持智能体调用网站功能的新兴 Web 标准。我也长期从事角色动画、物理仿真和实时渲染方面的研究。这里收录了我的部分作品，包括在育碧蒙特利尔工作室开发的实时 GPU 液体模拟器（<a href="#/projects">项目</a>）、我在 W3C TPAC 2026 上的报告和以第一作者身份发表的论文（<a href="#/research">研究</a>）和独立游戏开发作品（<a href="#/mods">模组</a>）。`,
 ];
 
 export function aboutMeHtml(): string[] {
