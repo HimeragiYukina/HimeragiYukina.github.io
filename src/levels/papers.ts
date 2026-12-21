@@ -113,7 +113,7 @@ export function makePapersLevel(router: Router) {
       ...paper,
       title: tr(paper.title, '基于物理仿真的人手接物与投掷控制'),
       venue: tr(paper.venue, '第 14 届 ACM SIGGRAPH 运动、交互与游戏会议（MIG）论文集'),
-      award: tr(paper.award ?? '', 'MIG 2021 最佳报告奖（Best Presentation Award）'),
+      award: tr(paper.award ?? '', 'MIG 2021 大会最佳报告奖（Best Presentation Award）'),
       abstract: tr(paper.abstract, '我们为多关节人体上肢物理模型（包括手掌和手指）设计了一种标称控制器，使模型能够接住和投掷物体。控制器通过有限状态机（FSM）设定手部的目标姿态，采用比例–微分（PD）控制跟踪目标姿态，并通过逆运动学（IK）求解器确定手掌中心的位置和朝向。随后，我们利用强化学习训练智能体，提高标称控制器在不同任务目标下的鲁棒性。为加快训练，我们采用模仿学习，让智能体学习数值优化生成的运动轨迹。我们用罐子、球体和杆件等物体测试了多种接物与投掷任务，包括让物体翻转、命中目标以及将物体抛到指定高度。实验结果验证了控制器的有效性。最后，我们探讨了如何扩展这一方法，以完成杂耍抛接等更具挑战性的任务。'),
     };
     inner.innerHTML = `
