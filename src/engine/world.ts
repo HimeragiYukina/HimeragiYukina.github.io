@@ -7,7 +7,7 @@ import { Sprites, TILE } from './sprites';
 import { mulberry32, hash2 } from './rng';
 import { Compositor } from './post';
 import { HeroJump } from './jump';
-import { MoonBloom } from './moon-bloom';
+import { MoonBloom, plungeLight } from './moon-bloom';
 
 export const enum T { VOID = 0, CLIFF = 1, ASH = 2, GRASS = 3, PATH = 4, WATER = 5, SAND = 6, SEA = 7 }
 
@@ -179,8 +179,8 @@ export class World {
   /** offscreen layer the frame's cast shadows composite into (viewport-sized) */
   private shadowLayer!: HTMLCanvasElement;
   private shadowCtx!: CanvasRenderingContext2D;
-  /** black silhouettes of prop sprites, cached and reused as shadows */
-  private silCache = new Map<HTMLCanvasElement, HTMLCanvasElement>();
+  private nearShadows = new Map<HTMLCanvasElement, HTMLCanvasElement>();
+  private farShadows = new Map<HTMLCanvasElement, HTMLCanvasElement>();
 
   hero = { x: LAYOUT.heroStart.tx * TILE, y: LAYOUT.heroStart.ty * TILE, dir: 0, moving: false, walked: 0 };
   private readonly leap = new HeroJump();
@@ -412,7 +412,10 @@ export class World {
         const gxv = vx - v;
         const gyv = vy - v;
         const gl = Math.hypot(gxv, gyv) || 1;
-        this.shore.push({ x, y, nx: gxv / gl, ny: gyv / gl, ph: Math.atan2(y - 240, x - 256) * 5 });
+        // Project the grid sample onto the zero crossing before moving the foam.
+        const nx = gxv / gl, ny = gyv / gl;
+        const offset = -v * STEP / gl;
+        this.shore.push({ x: x + nx * offset, y: y + ny * offset, nx, ny, ph: Math.atan2(y - 240, x - 256) * 5 });
       }
     }
 
@@ -1223,23 +1226,77 @@ export class World {
     /* --- ground --- */
     sx.drawImage(this.ground, -cx, -cy);
 
-    /* --- waves lapping against the shore --- */
-    // each sample slides along its inland normal: the swash runs up the
-    // smooth beach curve and withdraws, with a fainter trailing foam line
-    for (const f of this.shore) {
-      const bx = f.x - cx;
-      const by = f.y - cy;
-      if (bx < -8 || by < -8 || bx > vw + 8 || by > vh + 8) continue;
-      const s2 = (Math.sin(t * 1.6 + f.ph) + 1) * 0.5;
-      const run = -2.5 + s2 * 6.5;
-      const aF = 0.24 + 0.42 * s2;
-      const aT = 0.1 + 0.14 * (1 - s2);
-      const vert = Math.abs(f.nx) > Math.abs(f.ny);
-      sx.fillStyle = `rgba(240,234,216,${aF.toFixed(2)})`;
-      sx.fillRect(Math.round(bx + f.nx * run), Math.round(by + f.ny * run), vert ? 1 : 3, vert ? 3 : 1);
-      sx.fillStyle = `rgba(240,234,216,${aT.toFixed(2)})`;
-      sx.fillRect(Math.round(bx + f.nx * (run - 4)), Math.round(by + f.ny * (run - 4)), vert ? 1 : 3, vert ? 3 : 1);
+    // Ground contact stays tight even when the projected shadow stretches.
+    sx.save();
+    const contact = sx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    contact.addColorStop(0, '#100e205e');
+    contact.addColorStop(0.52, '#160f2326');
+    contact.addColorStop(1, '#160f2300');
+    sx.fillStyle = contact;
+    for (const p of this.props) {
+      if (p.img === this.spr.pit || p.img.height < 4) continue;
+      const rx = this.spr.deadTrees.includes(p.img) ? 5 : p.img.width * 0.5;
+      const x = p.x + p.shDx - cx, y = p.y + p.shDy - cy;
+      if (x < -rx || x > vw + rx || y < -rx || y > vh + rx) continue;
+      sx.setTransform(rx, 0, 0, Math.max(1.5, rx * 0.32), x, y - 0.5);
+      sx.fillRect(-1, -1, 2, 2);
     }
+    sx.restore();
+
+    // Soft, overlapping strokes follow the tangent instead of stepping
+    // between horizontal and vertical dashes at each bend in the beach.
+    sx.save();
+    const foam = sx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    foam.addColorStop(0, '#fff2d8');
+    foam.addColorStop(0.48, '#f3e6d481');
+    foam.addColorStop(1, '#dfd9df00');
+    sx.fillStyle = foam;
+    for (const f of this.shore) {
+      const x = f.x - cx, y = f.y - cy;
+      if (x < -12 || y < -12 || x > vw + 12 || y > vh + 12) continue;
+      const ripple = Math.sin(f.ph * 6 + t * 0.83);
+      const tide = 0.5 + 0.5 * Math.sin(t * 1.35 + f.ph + ripple * 0.36);
+      // Break the wave into small patches rather than outlining the island.
+      const crest = Math.sin(f.ph * 13 - t * 1.09 + ripple);
+      const foamCover = Math.max(0, 0.52 + 0.39 * ripple + 0.32 * crest);
+      const run = -3.4 + 5.6 * tide + ripple * 0.85 + crest * 0.45;
+      const { nx, ny } = f;
+      const width = 1.1 + 0.65 * tide;
+      sx.setTransform(-ny * 4, nx * 4, nx * width, ny * width, x + nx * run, y + ny * run);
+      sx.globalAlpha = (0.14 + 0.20 * tide) * foamCover;
+      sx.fillRect(-1, -1, 2, 2);
+      // A wider, dissipating fringe on the seaward side.
+      sx.globalAlpha = 0.08 * (1 - tide) * foamCover;
+      sx.setTransform(-ny * 5, nx * 5, nx * 2, ny * 2, x + nx * (run - 3), y + ny * (run - 3));
+      sx.fillRect(-1, -1, 2, 2);
+    }
+    sx.restore();
+
+    this.renderShadows(sx, vw, vh, cx, cy, sunCx + cx, sunY + 22 + cy);
+
+    // Ground bounce is painted below sprites, so the light never washes
+    // over a roof, the hero, or the flame itself.
+    const flick = 0.5 + 0.1 * Math.sin(t * 11) + 0.06 * Math.sin(t * 23 + 1);
+    const coalPulse = Math.sin(t * 9);
+    sx.save();
+    sx.globalCompositeOperation = 'screen';
+    const spill = (x: number, y: number, rx: number, ry: number, strength: number, color: string) => {
+      sx.setTransform(rx, 0, 0, ry, x, y);
+      const g = sx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, color);
+      g.addColorStop(0.42, color + '75');
+      g.addColorStop(1, color + '00');
+      sx.globalAlpha = strength;
+      sx.fillStyle = g;
+      sx.fillRect(-1, -1, 2, 2);
+    };
+    const hearth = lp('bonfire', 8, 12);
+    const sill = lp('research', -1.6, 16);
+    const forge = lp('mods', 1.6, 16);
+    spill(hearth.x, hearth.y, 46, 26, 0.13 + 0.16 * flick, '#ff9942');
+    spill(sill.x, sill.y + 3, 8, 15, 0.23, '#ffcb76');
+    spill(forge.x, forge.y, 20, 11, 0.23 + 0.04 * coalPulse, '#ff873b');
+    sx.restore();
 
     // a faint soul-light breathing up out of the pit
     const pool = lp('projects', 8, 20);
@@ -1282,11 +1339,6 @@ export class World {
     }
     if (!inserted) this.drawHero(sx, heroImg, cx, cy, t);
 
-    /* --- realtime cast shadows — projected from the sun as it renders this
-       frame (sunCx/sunY are screen coords; + cam = world). Drawn after the
-       props so shadows fall across stones and anything else on the ground --- */
-    this.renderShadows(sx, vw, vh, cx, cy, sunCx + cx, sunY + 22 + cy);
-
     /* --- bonfire flame --- */
     // the fire sits on the ash mound at the base of the coiled sword
     const flame = this.spr.flameFrames[Math.floor(t * 12) % this.spr.flameFrames.length];
@@ -1303,7 +1355,6 @@ export class World {
     const fgx = fglow.x;
     const fgy = fglow.y;
     const fg = gx.createRadialGradient(fgx, fgy, 2, fgx, fgy, 26);
-    const flick = 0.5 + 0.1 * Math.sin(t * 11) + 0.06 * Math.sin(t * 23 + 1);
     fg.addColorStop(0, `rgba(255,170,70,${(flick * 0.6).toFixed(2)})`);
     fg.addColorStop(1, 'rgba(255,170,70,0)');
     gx.fillStyle = fg;
@@ -1315,7 +1366,7 @@ export class World {
     const wnd = lp('research', -1.6, 1.6);
     this.emissive(gx, wnd.x, wnd.y, 8, 'rgba(255,180,100,0.5)'); // mansion study window
     const coals = lp('mods', 1.6, 9.6);
-    this.emissive(gx, coals.x, coals.y, 11, `rgba(255,140,60,${(0.45 + 0.12 * Math.sin(t * 9)).toFixed(2)})`); // forge coals
+    this.emissive(gx, coals.x, coals.y, 11, `rgba(255,140,60,${(0.45 + 0.12 * coalPulse).toFixed(2)})`); // forge coals
 
     /* --- wisps --- */
     for (const wsp of this.wisps) {
@@ -1362,7 +1413,7 @@ export class World {
     sx.restore();
 
     /* --- dynamic lighting (multiply) --- */
-    this.applyLighting(sx, vw, vh, cx, cy, 0, t, flick);
+    this.applyLighting(sx, vw, vh, cx, cy, sunCx, horizonY, t, flick);
 
     /* --- DEBUG: walkable region tinted green --- */
     if (SHOW_WALKABLE) {
@@ -1411,9 +1462,10 @@ export class World {
     gx.fillRect(x - r, y - r, r * 2, r * 2);
   }
 
-  /** Black silhouette of a sprite (its own shape), cached and reused as shadow. */
-  private silhouette(img: HTMLCanvasElement): HTMLCanvasElement {
-    let sil = this.silCache.get(img);
+  /** Split by sprite height: contact stays sharp and distant edges diffuse. */
+  private silhouette(img: HTMLCanvasElement, far: boolean): HTMLCanvasElement {
+    const cache = far ? this.farShadows : this.nearShadows;
+    let sil = cache.get(img);
     if (!sil) {
       sil = document.createElement('canvas');
       sil.width = img.width;
@@ -1421,9 +1473,13 @@ export class World {
       const sc = sil.getContext('2d')!;
       sc.drawImage(img, 0, 0);
       sc.globalCompositeOperation = 'source-in';
-      sc.fillStyle = '#000';
+      const fade = sc.createLinearGradient(0, sil.height, 0, 0);
+      fade.addColorStop(0, far ? '#100f2100' : '#100f21ff');
+      fade.addColorStop(0.55, far ? '#100f21bb' : '#100f2144');
+      fade.addColorStop(1, far ? '#100f21ff' : '#100f2100');
+      sc.fillStyle = fade;
       sc.fillRect(0, 0, sil.width, sil.height);
-      this.silCache.set(img, sil);
+      cache.set(img, sil);
     }
     return sil;
   }
@@ -1431,9 +1487,8 @@ export class World {
   /**
    * Realtime cast shadows — each shadow-casting prop's silhouette, projected
    * away from the sun's live world position (which depends on the viewport,
-   * so shadows swing when the window resizes). All silhouettes composite into
-   * one offscreen layer (overlaps don't double-darken), blurred and blended
-   * over the already-drawn props, so shadows fall across stones too.
+   * so shadows swing when the window resizes). Reuse a single buffer
+   * for both depth ranges, compositing each before drawing the sprites.
    */
   private renderShadows(sx: CanvasRenderingContext2D, vw: number, vh: number, cx: number, cy: number, sunX: number, sunY: number): void {
     if (!this.shadowLayer || this.shadowLayer.width !== vw || this.shadowLayer.height !== vh) {
@@ -1443,38 +1498,40 @@ export class World {
       this.shadowCtx = this.shadowLayer.getContext('2d')!;
     }
     const sc = this.shadowCtx;
-    sc.setTransform(1, 0, 0, 1, 0, 0);
-    sc.clearRect(0, 0, vw, vh);
-    const wScale = 0.9;
-    for (const p of this.props) {
-      if (!p.shadow) continue;
-      // (shDx, shDy) nudge the shadow's root off the sprite foot — e.g. sunk
-      // up into the base so the seam hides under the prop's own footprint
-      const fx = p.x + p.shDx;
-      const fy = p.y + p.shDy;
-      const W = p.img.width;
-      const H = p.img.height;
-      // rough cull: a shadow reaches at most ~H*0.7 from its root
-      const reach = H * 0.7 + W;
-      if (fx - cx < -reach || fy - cy < -reach || fx - cx > vw + reach || fy - cy > vh + reach) continue;
-      const d = Math.hypot(fx - sunX, fy - sunY) || 1;
-      const dvx = ((fx - sunX) / d) * 0.7; // per-height cast length —
-      const dvy = ((fy - sunY) / d) * 0.7; // the low sun casts long
-      // maps sprite pixel (ix,iy) → foot + right*(ix-W/2) + up*(H-iy)*castVec
-      sc.setTransform(wScale, 0, -dvx, -dvy, fx - (W / 2) * wScale + H * dvx - cx, fy + H * dvy - cy);
-      sc.drawImage(this.silhouette(p.img), 0, 0);
-    }
-    sc.setTransform(1, 0, 0, 1, 0, 0);
     sx.save();
-    sx.globalAlpha = 0.34;
-    sx.filter = 'blur(1px)';
-    sx.drawImage(this.shadowLayer, 0, 0);
+    for (const far of [true, false]) {
+      sc.setTransform(1, 0, 0, 1, 0, 0);
+      sc.clearRect(0, 0, vw, vh);
+      const wScale = 0.9;
+      for (const p of this.props) {
+        if (!p.shadow) continue;
+        // (shDx, shDy) nudge the shadow's root off the sprite foot — e.g. sunk
+        // up into the base so the seam hides under the prop's own footprint
+        const fx = p.x + p.shDx;
+        const fy = p.y + p.shDy;
+        const W = p.img.width;
+        const H = p.img.height;
+        // rough cull: a shadow reaches at most ~H*0.95 from its root
+        const reach = H * 0.95 + W;
+        if (fx - cx < -reach || fy - cy < -reach || fx - cx > vw + reach || fy - cy > vh + reach) continue;
+        const d = Math.hypot(fx - sunX, fy - sunY) || 1;
+        const dvx = ((fx - sunX) / d) * 0.95; // per-height cast length —
+        const dvy = ((fy - sunY) / d) * 0.95; // the low sun casts long
+        // maps sprite pixel (ix,iy) → foot + right*(ix-W/2) + up*(H-iy)*castVec
+        sc.setTransform(wScale, 0, -dvx, -dvy, fx - (W / 2) * wScale + H * dvx - cx, fy + H * dvy - cy);
+        sc.drawImage(this.silhouette(p.img, far), 0, 0);
+      }
+      sc.setTransform(1, 0, 0, 1, 0, 0);
+      sx.globalAlpha = far ? 0.27 : 0.39;
+      sx.filter = far ? 'blur(2.6px)' : 'blur(0.65px)';
+      sx.drawImage(this.shadowLayer, 0, 0);
+    }
     sx.restore();
   }
 
   private applyLighting(
     sx: CanvasRenderingContext2D, vw: number, vh: number,
-    cx: number, cy: number, horizonY: number, t: number, flick: number,
+    cx: number, cy: number, sunCx: number, horizonY: number, t: number, flick: number,
   ): void {
     if (!this.lightmap || this.lightmap.width !== vw || this.lightmap.height !== vh) {
       this.lightmap = document.createElement('canvas');
@@ -1484,14 +1541,28 @@ export class World {
     }
     const lx = this.lightCtx;
     lx.globalCompositeOperation = 'source-over';
-    lx.fillStyle = 'rgb(224,204,178)'; // golden-hour ambient
+    // The sun-facing strand is warm; the near shore falls into cool shade.
+    const dusk = lx.createLinearGradient(sunCx, horizonY, sunCx - 122, vh);
+    dusk.addColorStop(0, '#f9e4c9');
+    dusk.addColorStop(0.32, '#f2d6b8');
+    dusk.addColorStop(0.72, '#d5c1b7');
+    dusk.addColorStop(1, '#b5a7ad');
+    lx.fillStyle = dusk;
     lx.fillRect(0, 0, vw, vh);
-    // keep the sky and sea bright
-    const skyG = lx.createLinearGradient(0, horizonY - 40, 0, horizonY + 10);
+
+    // Confine the new light to land. The original subdued sky exposure
+    // keeps the solar disc, bloom and sea reflection comfortable to view.
+    lx.globalCompositeOperation = 'destination-in';
+    lx.drawImage(this.ground, -cx, -cy);
+    lx.globalCompositeOperation = 'destination-over';
+    lx.fillStyle = 'rgb(224,204,178)';
+    lx.fillRect(0, 0, vw, vh);
+    lx.globalCompositeOperation = 'source-over';
+    const skyG = lx.createLinearGradient(0, -40, 0, 10);
     skyG.addColorStop(0, 'rgb(252,240,220)');
     skyG.addColorStop(1, 'rgb(210,188,160)');
     lx.fillStyle = skyG;
-    lx.fillRect(0, 0, vw, Math.max(0, horizonY + 10));
+    lx.fillRect(0, 0, vw, 10);
 
     lx.globalCompositeOperation = 'lighter';
     const lp = (id: string, dx = 0, dy = 0) => this.lightPos(id, dx, dy, cx, cy);
@@ -1503,7 +1574,7 @@ export class World {
       lx.fillRect(x - r, y - r, r * 2, r * 2);
     };
     const fire = lp('bonfire', 8, 4);
-    light(fire.x, fire.y, 96, [255, 176, 92], 0.66 + (flick - 0.5) * 0.5); // the Far Fire
+    light(fire.x, fire.y, 74, [255, 160, 72], 0.46 + (flick - 0.5) * 0.32); // the Far Fire
     const pit = lp('projects', 8, 19.2);
     light(pit.x, pit.y, 44, [70, 160, 220], 0.24 + 0.05 * Math.sin(t * 1.4)); // the pit
     const win = lp('research', -1.6, 1.6);
@@ -1511,7 +1582,7 @@ export class World {
     const gly = lp('about', 8, -9.6);
     light(gly.x, gly.y, 36, [120, 190, 220], 0.2); // monument glyphs
     const frg = lp('mods', 1.6, 9.6);
-    light(frg.x, frg.y, 42, [255, 140, 70], 0.42 + (flick - 0.5) * 0.3); // forge
+    light(frg.x, frg.y, 42, [255, 140, 70], 0.42 + 0.05 * Math.sin(t * 9)); // forge
     light(this.hero.x - cx, this.hero.y - 10 - cy, 38, [190, 170, 150], 0.2); // hero ember
 
     sx.save();
@@ -1539,17 +1610,7 @@ export class World {
     sx.fill();
     // idle bob
     const bob = this.hero.moving || z > 0 ? 0 : Math.sin(t * 2.2) > 0.6 ? 1 : 0;
-    if (this.leap.diving) {
-      sx.save();
-      sx.globalAlpha = 0.28;
-      sx.drawImage(img, hx, hy - 8);
-      sx.globalAlpha = 0.8;
-      sx.fillStyle = '#8cfaff';
-      for (const dx of [-9, -6, 5, 8]) {
-        sx.fillRect(Math.round(this.hero.x - cx) + dx, hy - 11 + Math.abs(dx % 4) * 3, 1, 18);
-      }
-      sx.restore();
-    }
+    if (this.leap.diving) plungeLight(sx, Math.round(this.hero.x - cx), Math.round(this.hero.y - cy), z);
     const latest = this.blooms.at(-1);
     const squash = !this.airborne && latest ? Math.round(4 * Math.max(0, 1 - latest.age / 0.12)) : 0;
     sx.drawImage(img, hx, hy + bob + squash, img.width, img.height - squash);

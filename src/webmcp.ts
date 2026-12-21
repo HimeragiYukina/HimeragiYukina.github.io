@@ -394,13 +394,13 @@ function updateChip(): void {
   if (!chip) return;
   if (mc) {
     chip.classList.add('live');
-    chip.textContent = tr(`✦ WebMCP · ${registeredNames.length} tools`, `✦ WebMCP · ${registeredNames.length} 个工具`);
+    chip.textContent = tr(`WebMCP · ${registeredNames.length} tools`, `WebMCP · ${registeredNames.length} 个工具`);
     chip.title = getLang() === 'zh'
       ? `已检测到 WebMCP 宿主环境。已注册的工具：\n${registeredNames.join('\n')}`
       : `Model-context host detected. Registered tools:\n${registeredNames.join('\n')}`;
   } else {
     chip.classList.remove('live');
-    chip.textContent = tr('✦ WebMCP · N/A', '✦ WebMCP · 不可用');
+    chip.textContent = tr('WebMCP · N/A', 'WebMCP · 不可用');
     chip.title = getLang() === 'zh'
       ? `未检测到 WebMCP 宿主环境。在支持 WebMCP 的浏览器或智能体中，可使用以下工具切换页面、移动角色或阅读研究内容：\n${describeTools().map(t => t.name).join('\n')}`
       : 'No model-context host detected (document.modelContext is absent).\n' +
@@ -422,6 +422,9 @@ async function register(tool: ToolDefinition, signal?: AbortSignal): Promise<voi
       ...tool,
       execute: (params, options) => {
         throwIfCancelled(options?.signal);
+        document.getElementById('mcp-chip')?.animate?.([
+          { color: '#d1efff', boxShadow: '0 0 14px #99cfee4d' }, {}
+        ], 850);
         return tool.execute(params, options);
       },
     };

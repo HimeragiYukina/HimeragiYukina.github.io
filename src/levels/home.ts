@@ -388,8 +388,11 @@ export class HomeLevel implements Level {
     else if (rect.right > maxX) sx = maxX - rect.right;
     if (rect.top < minY) sy = minY - rect.top;
     else if (rect.bottom > maxY) sy = maxY - rect.bottom;
-    el.style.setProperty('--pin-shift-x', `${sx}px`);
-    el.style.setProperty('--pin-shift-y', `${sy}px`);
+    // Snap the centered text origin, not the underlying world coordinates.
+    const dpr = window.devicePixelRatio || 1;
+    const snap = (v: number) => Math.round(v * dpr) / dpr;
+    el.style.setProperty('--pin-shift-x', `${snap(rect.left + sx) - rect.left}px`);
+    el.style.setProperty('--pin-shift-y', `${snap(rect.top + sy) - rect.top}px`);
     return { sx, sy };
   }
 
