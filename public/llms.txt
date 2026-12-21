@@ -29,7 +29,7 @@ Tool scopes:
 - [Projects](/#/projects): write-up and captured demos of the real-time GPU liquid simulator built at Ubisoft Montreal (position-based fluids on compute shaders, now part of the Anvil engine)
 - [Research](/#/research): W3C TPAC 2026 WebMCP breakout with slides and minutes, and first-author publication — Catching and Throwing Control of a Physically Simulated Hand (MIG '21, Best Presentation Award), with abstract, BibTeX, and links
 - [Mizuki Mod](/#/mods/mizuki) — a complete custom Slay the Spire character (78 cards, custom mechanics, Spine-animated sprite)
-- [Big Watch](/#/mods/big-watch) — customisable wristwatch for Big Walk with an interactive demo, [Nexus Mods listing](https://www.nexusmods.com/bigwalk/mods/65) and [C# source](https://github.com/HimeragiYukina/BigWatch)
+- [Big Watch](/#/mods/big-watch) — customisable wristwatch for Big Walk with an interactive demo, [Nexus Mods listing](https://www.nexusmods.com/bigwalk/mods/65), [Thunderstore package](https://thunderstore.io/c/big-walk/p/OolongLatte/BigWatch/) and [C# source](https://github.com/HimeragiYukina/BigWatch)
 - [Zine](/#/zine): a modern-poetry zine, presented as readable pages
 - [About](/#/about): bio, interests, photography, and the site's WebMCP tool documentation
 

@@ -7,6 +7,7 @@ const images = import.meta.glob<string>('../assets/mods/big-watch/*/*.webp', {
 });
 const repo = 'https://github.com/HimeragiYukina/BigWatch';
 const nexus = 'https://www.nexusmods.com/bigwalk/mods/65';
+const thunderstore = 'https://thunderstore.io/c/big-walk/p/OolongLatte/BigWatch/';
 
 export function watchSlides() {
   return [
@@ -32,8 +33,9 @@ export function renderWatch(inner: HTMLElement) {
     <div class="rule"></div>
     ${gallery(watchSlides())}
     <div class="article-links mod-links">
-      <a href="${nexus}" target="_blank" rel="noopener">Nexus Mods</a>
-      <a href="${repo}" target="_blank" rel="noopener">${tr('SOURCE ON GITHUB', 'GitHub 源码')}</a>
+      <a data-listing href="${nexus}" target="_blank" rel="noopener">Nexus Mods</a>
+      <a data-thunderstore href="${thunderstore}" target="_blank" rel="noopener">Thunderstore</a>
+      <a data-source href="${repo}" target="_blank" rel="noopener">${tr('SOURCE ON GITHUB', 'GitHub 源码')}</a>
     </div>
     <div class="stat-row">${stats.map(([value, label]) => `<div class="stat"><b>${value}</b><span>${label}</span></div>`).join('')}</div>
     <section>
@@ -60,6 +62,7 @@ export function renderWatch(inner: HTMLElement) {
       <p>${tr('Windows x64 · BepInEx 6 IL2CPP. Only the player wearing the watch needs to install it.', '适用于 Windows x64，需要 BepInEx 6 IL2CPP。仅佩戴手表的玩家需要安装，队友无需安装。')}</p>
       <div class="article-links">
         <a href="${nexus}?tab=files" target="_blank" rel="noopener">${tr('Download on Nexus Mods', '在 Nexus Mods 下载')}</a>
+        <a href="${thunderstore}" target="_blank" rel="noopener">${tr('Install via Thunderstore', '通过 Thunderstore 安装')}</a>
         <a href="${repo}${tr('#installation', '/blob/main/README.zh-Hans.md#安装')}" target="_blank" rel="noopener">${tr('Installation guide', '简体中文安装指南')}</a>
       </div>
     </section>

@@ -15,7 +15,7 @@ export function makeModLevel(router: Router) {
       { id: 'mizuki', title: headingText('Mizuki Mod'), game: tr('Slay the Spire', '杀戮尖塔'), image: previewUrl,
         platform: 'Steam Workshop', summary: tr('Playable character with 78 cards', '拥有 78 张卡牌的可选角色') },
       { id: 'big-watch', title: 'Big Watch', game: 'Big Walk', image: watchSlides()[0].src,
-        platform: 'Nexus Mods', summary: tr('Customisable wristwatch and step counter', '可自定义的运动手表与计步器') },
+        platform: 'Nexus Mods · Thunderstore', summary: tr('Customisable wristwatch and step counter', '可自定义的运动手表与计步器') },
     ];
     inner.innerHTML = `
       <h1>${headingText('Mods')}</h1>

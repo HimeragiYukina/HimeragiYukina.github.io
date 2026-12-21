@@ -97,8 +97,8 @@ export function renderMizuki(inner: HTMLElement) {
     ${gallery(SLIDES)}
 
     <div class="article-links mod-links">
-      <a href="${STEAM_URL}" target="_blank" rel="noopener">${tr(`STEAM WORKSHOP`, `Steam 创意工坊`)}</a>
-      <a href="${GITHUB_URL}" target="_blank" rel="noopener">${tr(`SOURCE ON GITHUB`, `GitHub 源码`)}</a>
+      <a data-listing href="${STEAM_URL}" target="_blank" rel="noopener">${tr(`STEAM WORKSHOP`, `Steam 创意工坊`)}</a>
+      <a data-source href="${GITHUB_URL}" target="_blank" rel="noopener">${tr(`SOURCE ON GITHUB`, `GitHub 源码`)}</a>
     </div>
 
     <div class="stat-row" style="justify-content:center">

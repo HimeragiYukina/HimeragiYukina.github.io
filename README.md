@@ -15,7 +15,7 @@ It is designed for recruiters, research collaborators, and technical reviewers w
 | The Easel | **Zine** | A modern poetry zine presented page by page |
 | The Monument | **About** | Biography, interests, photography, and the site's WebMCP tools |
 
-In the Smithy, select either mod to share its URL. Big Watch includes an interactive wristwatch with sample data. Scroll over the dial, swipe horizontally or press the crown to change pages. Five colour presets are available. The mod runs on Unity IL2CPP with BepInEx 6. Get the [installable package on Nexus Mods](https://www.nexusmods.com/bigwalk/mods/65?tab=files) or the [C# source on GitHub](https://github.com/HimeragiYukina/BigWatch).
+In the Smithy, select either mod to share its URL. Big Watch includes an interactive wristwatch with sample data. Scroll over the dial, swipe horizontally or press the crown to change pages. Five colour presets are available. The mod runs on Unity IL2CPP with BepInEx 6. Get the [installable package on Nexus Mods](https://www.nexusmods.com/bigwalk/mods/65?tab=files) or [Thunderstore](https://thunderstore.io/c/big-walk/p/OolongLatte/BigWatch/), or browse the [C# source on GitHub](https://github.com/HimeragiYukina/BigWatch).
 
 Press Space or tap the hero to jump. Press or tap again before landing to plunge and trigger **镜花水月**. A cyan flash sends pale tendrils outward. On touchscreens, the ✦ button also jumps when no landmark is within reach.
 

@@ -859,10 +859,12 @@ function registerArticleTools(area: ArticleArea, signal: AbortSignal): void {
             value: cleanText(stat.querySelector('b')?.textContent),
             label: cleanText(stat.querySelector('span')?.textContent),
           }));
-          const [listingUrl, sourceUrl] = [...root.querySelectorAll<HTMLAnchorElement>('.mod-links a')].map(link => link.href);
+          const listingUrl = root.querySelector<HTMLAnchorElement>('.mod-links [data-listing]')?.href;
+          const sourceUrl = root.querySelector<HTMLAnchorElement>('.mod-links [data-source]')?.href;
           const common = { id: activeMod(), stats, sourceUrl, summary: cleanText(root.querySelector('.mod-detail .abstract')?.textContent) };
           if (common.id === 'big-watch') return {
             ...common, mod: 'Big Watch', game: 'Big Walk', nexusUrl: listingUrl,
+            thunderstoreUrl: root.querySelector<HTMLAnchorElement>('.mod-links [data-thunderstore]')?.href,
             controls: cleanText(root.querySelector('.wrist-controls')?.textContent), preview: watchState(),
           };
           const featuredCards = [...root.querySelectorAll<HTMLElement>('.sts-card')].map((card) => ({

@@ -358,11 +358,13 @@ try {
       assert.deepEqual(mods.map(item => item.id), ['mizuki', 'big-watch']);
       assert.ok(mods[0].selected);
       assert.ok((await call('select-mod', { id: 'other' })).error);
-      const watch = mods.find(item => item.platform === 'Nexus Mods');
+      const watch = mods.find(item => item.id === 'big-watch');
+      assert.match(watch.platform, /Nexus Mods.*Thunderstore/);
       assert.equal((await call('select-mod', { id: watch.id })).url, watch.url);
       assert.deepEqual((await names()).sort(), EXPECTED.mods.map(n => n === 'goto_workshop_page' ? 'set-watch-preview' : n).sort());
       const detail = await call('get-mod-details');
       assert.equal(detail.nexusUrl, 'https://www.nexusmods.com/bigwalk/mods/65');
+      assert.equal(detail.thunderstoreUrl, 'https://thunderstore.io/c/big-walk/p/OolongLatte/BigWatch/');
       assert.equal(detail.sourceUrl, 'https://github.com/HimeragiYukina/BigWatch');
       assert.equal(detail.preview.pages.length, 5);
       assert.equal(detail.preview.colours.length, 5);
@@ -391,6 +393,7 @@ try {
       assert.match(await page.$eval('.slide-frame .active', el => el.alt), /Five pages/);
       assert.equal(await page.$eval('[data-watch-colour][aria-pressed=true]', el => el.textContent), 'Cream');
       assert.match(await page.title(), /Big Watch/);
+      assert.equal((await call('get-mod-details')).thunderstoreUrl, detail.thunderstoreUrl);
       await page.goBack();
       await page.waitForSelector('.mizuki');
       await assertRoute('mods');
