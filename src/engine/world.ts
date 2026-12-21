@@ -6,6 +6,8 @@
 import { Sprites, TILE } from './sprites';
 import { mulberry32, hash2 } from './rng';
 import { Compositor } from './post';
+import { HeroJump } from './jump';
+import { MoonBloom } from './moon-bloom';
 
 export const enum T { VOID = 0, CLIFF = 1, ASH = 2, GRASS = 3, PATH = 4, WATER = 5, SAND = 6, SEA = 7 }
 
@@ -180,7 +182,9 @@ export class World {
   /** black silhouettes of prop sprites, cached and reused as shadows */
   private silCache = new Map<HTMLCanvasElement, HTMLCanvasElement>();
 
-  hero = { x: LAYOUT.heroStart.tx * TILE, y: LAYOUT.heroStart.ty * TILE, dir: 0, moving: false, walked: 0, z: 0, vz: 0 };
+  hero = { x: LAYOUT.heroStart.tx * TILE, y: LAYOUT.heroStart.ty * TILE, dir: 0, moving: false, walked: 0 };
+  private readonly leap = new HeroJump();
+  private blooms: MoonBloom[] = [];
   private path: { x: number; y: number }[] = [];
   private pathTotalLen = 1; // full length of the active click path (px)
   private pathTraveled = 0; // distance covered so far along it (px)
@@ -755,9 +759,18 @@ export class World {
 
   /* ---------------- hero movement ---------------- */
 
-  /** A little hop — from a Space press or a click on the hero. */
-  jump(): void {
-    if (this.hero.z === 0 && this.hero.vz === 0) this.hero.vz = 88;
+  jump(): void { this.leap.press(); }
+  get airborne() { return this.leap.airborne; }
+
+  hitHero(x: number, y: number): boolean {
+    // Accept a second tap on either the airborne sprite or its takeoff point.
+    const dy = y - (this.hero.y - 11);
+    return Math.hypot(x - this.hero.x, Math.max(0, dy, -dy - this.leap.height)) < 13;
+  }
+
+  resetJump(): void {
+    this.leap.reset();
+    this.blooms.length = 0;
   }
 
   /** WASD axis movement; cancels any click path. Holding Shift sprints. */
@@ -785,7 +798,7 @@ export class World {
   /** collision-aware move with axis sliding */
   private step(dx: number, dy: number): void {
     const h = this.hero;
-    const air = h.z > 0 || h.vz > 0; // mid-hop (incl. the launch frame): rocks pass
+    const air = this.airborne;
     let moved = false;
     if (dx !== 0 && this.footClear(h.x + dx, h.y, air)) { h.x += dx; moved = true; }
     if (dy !== 0 && this.footClear(h.x, h.y + dy, air)) { h.y += dy; moved = true; }
@@ -910,7 +923,7 @@ export class World {
           (!this.footClear(this.hero.x + sx, this.hero.y + sy, false) &&
             this.footClear(this.hero.x + sx, this.hero.y + sy, true))
         ) {
-          this.jump();
+          this.leap.press(true);
         }
         this.step(sx, sy);
         this.pathTraveled += stepLen;
@@ -921,23 +934,21 @@ export class World {
     // hero.moving is (re)derived from actual displacement further below, so it
     // stays correct for WASD movement too — no need to clear it here
 
-    // jump arc: simple ballistic hop; a puff of dust greets the landing
-    if (this.hero.z > 0 || this.hero.vz !== 0) {
-      this.hero.vz -= 340 * dt;
-      this.hero.z += this.hero.vz * dt;
-      if (this.hero.z <= 0) {
-        this.hero.z = 0;
-        this.hero.vz = 0;
-        for (let k = 0; k < 7; k++) {
-          this.dust.push({
-            x: this.hero.x + (Math.random() - 0.5) * 10,
-            y: this.hero.y + 1 + (Math.random() - 0.5) * 3,
-            vx: (Math.random() - 0.5) * 26,
-            vy: -2 - Math.random() * 6,
-            life: 0,
-            max: 0.3 + Math.random() * 0.3,
-          });
-        }
+    for (const bloom of this.blooms) bloom.age += dt;
+    while (this.blooms[0]?.finished) this.blooms.shift();
+    const landing = this.leap.update(dt);
+    if (landing === 'impact') {
+      this.blooms.push(new MoonBloom(this.hero.x, this.hero.y));
+    } else if (landing === 'land') {
+      for (let k = 0; k < 7; k++) {
+        this.dust.push({
+          x: this.hero.x + (Math.random() - 0.5) * 10,
+          y: this.hero.y + 1 + (Math.random() - 0.5) * 3,
+          vx: (Math.random() - 0.5) * 26,
+          vy: -2 - Math.random() * 6,
+          life: 0,
+          max: 0.3 + Math.random() * 0.3,
+        });
       }
     }
 
@@ -950,7 +961,7 @@ export class World {
 
     // running kicks up dust at the hero's heels, a little denser when sprinting
     const runFactor = Math.min(1.6, 0.7 + frameMoved / (HERO_SPEED * dt || 1));
-    if (this.hero.moving && this.hero.z === 0 && Math.random() < dt * 26 * runFactor) {
+    if (this.hero.moving && !this.airborne && Math.random() < dt * 26 * runFactor) {
       this.dust.push({
         x: this.hero.x + (Math.random() - 0.5) * 7,
         y: this.hero.y + 1 + (Math.random() - 0.5) * 3,
@@ -1254,6 +1265,8 @@ export class World {
       sx.fillRect(Math.round(ex) - 1, Math.round(ey) - 1, sz, sz);
     }
 
+    for (const bloom of this.blooms) bloom.draw(sx, gx, cx, cy);
+
     /* --- props + hero, y-sorted --- */
     const heroImg = this.heroFrame(t);
     const heroEntry = { img: heroImg, x: this.hero.x, y: this.hero.y + 3, isHero: true };
@@ -1515,7 +1528,7 @@ export class World {
   }
 
   private drawHero(sx: CanvasRenderingContext2D, img: HTMLCanvasElement, cx: number, cy: number, t = 0): void {
-    const z = this.hero.z;
+    const z = this.leap.height;
     const hx = Math.round(this.hero.x - img.width / 2 - cx);
     const hy = Math.round(this.hero.y - img.height + 2 - z - cy);
     // shadow stays on the ground and tightens as the hero rises
@@ -1526,7 +1539,20 @@ export class World {
     sx.fill();
     // idle bob
     const bob = this.hero.moving || z > 0 ? 0 : Math.sin(t * 2.2) > 0.6 ? 1 : 0;
-    sx.drawImage(img, hx, hy + bob);
+    if (this.leap.diving) {
+      sx.save();
+      sx.globalAlpha = 0.28;
+      sx.drawImage(img, hx, hy - 8);
+      sx.globalAlpha = 0.8;
+      sx.fillStyle = '#8cfaff';
+      for (const dx of [-9, -6, 5, 8]) {
+        sx.fillRect(Math.round(this.hero.x - cx) + dx, hy - 11 + Math.abs(dx % 4) * 3, 1, 18);
+      }
+      sx.restore();
+    }
+    const latest = this.blooms.at(-1);
+    const squash = !this.airborne && latest ? Math.round(4 * Math.max(0, 1 - latest.age / 0.12)) : 0;
+    sx.drawImage(img, hx, hy + bob + squash, img.width, img.height - squash);
   }
 
   /* ---------------- queries for HUD / WebMCP ---------------- */

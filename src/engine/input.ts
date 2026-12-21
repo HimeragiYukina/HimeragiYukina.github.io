@@ -1,10 +1,10 @@
 /** Keyboard + pointer input for the hub level. */
 export class Input {
   keys = new Set<string>();
-  /** pending click in display-canvas CSS pixel coords, consumed by the level */
-  click: { x: number; y: number } | null = null;
+  /** Preserve both taps on the hero even at low frame rates. */
+  private clicks: { x: number; y: number }[] = [];
   interactPressed = false;
-  jumpPressed = false;
+  private jumpPresses = 0;
 
   private el: HTMLElement;
   private onKeyDown = (e: KeyboardEvent) => {
@@ -12,15 +12,20 @@ export class Input {
     const k = e.key.toLowerCase();
     this.keys.add(k);
     if (k === 'e' || k === 'enter') this.interactPressed = true;
-    if (k === ' ') this.jumpPressed = true;
+    if (k === ' ') this.jumpPresses = Math.min(2, this.jumpPresses + 1);
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   };
   private onKeyUp = (e: KeyboardEvent) => this.keys.delete(e.key.toLowerCase());
   private onPointer = (e: PointerEvent) => {
     const r = this.el.getBoundingClientRect();
-    this.click = { x: e.clientX - r.left, y: e.clientY - r.top };
+    if (this.clicks.length === 2) this.clicks.shift();
+    this.clicks.push({ x: e.clientX - r.left, y: e.clientY - r.top });
   };
-  private onBlur = () => this.keys.clear();
+  private onBlur = () => {
+    this.keys.clear();
+    this.clicks.length = 0;
+    this.jumpPresses = 0;
+  };
 
   constructor(clickTarget: HTMLElement) {
     this.el = clickTarget;
@@ -57,16 +62,14 @@ export class Input {
     return v;
   }
 
-  consumeJump(): boolean {
-    const v = this.jumpPressed;
-    this.jumpPressed = false;
+  consumeJumpPresses(): number {
+    const v = this.jumpPresses;
+    this.jumpPresses = 0;
     return v;
   }
 
   consumeClick(): { x: number; y: number } | null {
-    const v = this.click;
-    this.click = null;
-    return v;
+    return this.clicks.shift() ?? null;
   }
 
   dispose(): void {

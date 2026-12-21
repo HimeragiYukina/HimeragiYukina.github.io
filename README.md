@@ -15,6 +15,8 @@ It is designed for recruiters, research collaborators, and technical reviewers w
 | The Easel | **Zine** | A modern poetry zine presented page by page |
 | The Monument | **About** | Biography, interests, photography, and the site's WebMCP tools |
 
+Press Space or tap the hero to jump. Press or tap again before landing to plunge and trigger **镜花水月**. A cyan flash sends pale tendrils outward. On touchscreens, the ✦ button also jumps when no landmark is within reach.
+
 ## Technical Overview
 
 - **Application architecture:** Vite and TypeScript without a frontend framework. The application keeps one scene animation loop active at a time and builds for Chrome 149+, the challenge's minimum supported Chrome version.

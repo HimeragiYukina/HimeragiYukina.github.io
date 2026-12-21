@@ -131,6 +131,7 @@ export class HomeLevel implements Level {
     this.joy = { x: 0, y: 0 };
     this.joySprint = false;
     this.world?.cancelPath(false);
+    this.world?.resetJump();
   }
 
   /* ---------------- HUD ---------------- */
@@ -247,7 +248,7 @@ export class HomeLevel implements Level {
       const world = this.world;
       if (!world || this.travelOpen()) return;
       const near = world.nearestPOI();
-      if (near) this.trigger(near.poi);
+      if (near && !world.airborne) this.trigger(near.poi);
       else world.jump();
     });
   }
@@ -269,13 +270,13 @@ export class HomeLevel implements Level {
     if (mag > 1) { mx /= mag; my /= mag; }
     if (mx !== 0 || my !== 0) world.moveAxis(mx, my, dt, input.sprinting() || this.joySprint);
 
-    // click: the hero herself → jump; POI hit → walk & trigger; otherwise
+    // click: the hero → jump; POI hit → walk & trigger; otherwise
     // walk to the point
     const click = input.consumeClick();
     if (click && !this.travelOpen()) {
       const w = this.cssToWorld(click.x, click.y);
       this.spawnRipple(click.x, click.y); // every click ripples — move, jump or interact
-      if (Math.hypot(w.x - world.hero.x, w.y - (world.hero.y - 11)) < 13) {
+      if (world.hitHero(w.x, w.y)) {
         world.jump();
       } else {
         const hit = this.poiAtWorld(w.x, w.y);
@@ -293,8 +294,11 @@ export class HomeLevel implements Level {
       if (near) this.trigger(near.poi);
     }
 
-    // Space to jump
-    if (input.consumeJump() && !this.travelOpen()) world.jump();
+    // Keep both presses even when they arrive between two rendered frames.
+    const presses = input.consumeJumpPresses();
+    if (!this.travelOpen()) {
+      for (let i = 0; i < presses; i++) world.jump();
+    }
 
     world.update(dt, t);
     const sky = world.render(comp, t, dt);
@@ -309,8 +313,7 @@ export class HomeLevel implements Level {
     if (!this.comp || !this.world || this.travelOpen()) return this.setFinger(false);
     const r = this.comp.display.getBoundingClientRect();
     const w = this.cssToWorld(e.clientX - r.left, e.clientY - r.top);
-    const hero = this.world.hero;
-    const overHero = Math.hypot(w.x - hero.x, w.y - (hero.y - 11)) < 13;
+    const overHero = this.world.hitHero(w.x, w.y);
     this.setFinger(overHero || !!this.poiAtWorld(w.x, w.y));
   }
 
