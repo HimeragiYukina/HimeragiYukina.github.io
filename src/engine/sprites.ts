@@ -31,9 +31,6 @@ export interface Sprites {
     cliff: HTMLCanvasElement[];
     sand: HTMLCanvasElement[];
   };
-  drownedRuins: HTMLCanvasElement;
-  headland: HTMLCanvasElement;
-  sun: HTMLCanvasElement;
 }
 
 export const TILE = 16;
@@ -920,6 +917,11 @@ export function generateSprites(): Sprites {
       cliff: buildTileVariants('cliff', 3),
       sand: buildTileVariants('sand', 3),
     },
+  };
+}
+
+export function generateHorizonSprites() {
+  return {
     drownedRuins: buildDrownedRuins(),
     headland: buildHeadland(),
     sun: buildSun(),

@@ -20,6 +20,7 @@ export class Compositor {
   private vignette!: HTMLCanvasElement;
   private grade!: HTMLCanvasElement;
   private blurBuf!: HTMLCanvasElement;
+  private blurMask!: CanvasGradient;
   private blurBufCtx!: CanvasRenderingContext2D;
   private cssWidth = 0;
   private cssHeight = 0;
@@ -114,9 +115,16 @@ export class Compositor {
     // reusable buffer for the gradient-masked bottom blur
     this.blurBuf = document.createElement('canvas');
     this.blurBuf.width = W;
-    this.blurBuf.height = H;
+    const band = Math.floor(H * 0.2);
+    // Leave four blur radii above the fade; align with the display's dither grid.
+    const top = Math.max(0, Math.floor((H - band - 12) / 8) * 8);
+    this.blurBuf.height = H - top;
     this.blurBufCtx = this.blurBuf.getContext('2d')!;
     this.blurBufCtx.imageSmoothingEnabled = true;
+    this.blurBufCtx.translate(0, -top);
+    this.blurMask = this.blurBufCtx.createLinearGradient(0, H - band, 0, H);
+    this.blurMask.addColorStop(0, 'rgba(0,0,0,0)');
+    this.blurMask.addColorStop(1, 'rgba(0,0,0,0.75)');
   }
 
   /** Composite scene+glow to the display canvas. */
@@ -167,13 +175,10 @@ export class Compositor {
     bb.drawImage(this.scene, 0, 0, W, H);
     bb.filter = 'none';
     bb.globalCompositeOperation = 'destination-in';
-    const bmask = bb.createLinearGradient(0, H - bandB, 0, H);
-    bmask.addColorStop(0, 'rgba(0,0,0,0)'); // top of band: clear
-    bmask.addColorStop(1, 'rgba(0,0,0,0.75)'); // screen bottom: full blur
-    bb.fillStyle = bmask;
+    bb.fillStyle = this.blurMask;
     bb.fillRect(0, H - bandB, W, bandB);
     bb.globalCompositeOperation = 'source-over';
-    dx.drawImage(this.blurBuf, 0, 0);
+    dx.drawImage(this.blurBuf, 0, H - this.blurBuf.height);
 
     // grade + vignette
     dx.globalCompositeOperation = 'overlay';

@@ -81,6 +81,9 @@ export class HomeLevel implements Level {
   private sunlight: ReturnType<typeof trackSunlight> | null = null;
   private prompt: HTMLElement | null = null;
   private promptLabel: HTMLElement | null = null;
+  private labelView = '';
+  private promptPOI: POI | null = null;
+  private labelObserver = new ResizeObserver(() => { this.labelView = ''; });
   private labels: { poi: POI; el: HTMLElement; arrow: HTMLElement }[] = [];
   private travelEl: HTMLElement | null = null;
   private raf = 0;
@@ -126,6 +129,9 @@ export class HomeLevel implements Level {
     this.sunlight?.disconnect();
     this.sunlight = null;
     this.hud = null;
+    this.labelObserver.disconnect();
+    this.labelView = '';
+    this.promptPOI = null;
     this.labels = [];
     this.travelEl = null;
     this.joy = { x: 0, y: 0 };
@@ -160,6 +166,7 @@ export class HomeLevel implements Level {
     this.prompt = hud.querySelector('.hud-prompt')!;
     this.promptLabel = hud.querySelector('.hud-prompt .label')!;
     this.wireTouch(hud);
+    this.labelObserver.observe(this.prompt);
     // Keep labels laid out even while the opening title is visible.
     this.labels = POIS.map((poi) => {
       const el = document.createElement('div');
@@ -184,6 +191,7 @@ export class HomeLevel implements Level {
         void this.walkAndTrigger(poi);
       });
       hud.appendChild(el);
+      this.labelObserver.observe(el);
       return { poi, el, arrow };
     });
   }
@@ -351,9 +359,8 @@ export class HomeLevel implements Level {
     };
   }
 
-  private worldToCss(wx: number, wy: number): { x: number; y: number } {
+  private worldToCss(wx: number, wy: number, r: DOMRect): { x: number; y: number } {
     const comp = this.comp!;
-    const r = comp.display.getBoundingClientRect();
     return {
       x: ((wx - this.world!.camX) / comp.vw) * r.width,
       y: ((wy - this.world!.camY) / comp.vh) * r.height,
@@ -415,16 +422,44 @@ export class HomeLevel implements Level {
 
   private updatePrompt(disp: DOMRect): void {
     if (!this.prompt || !this.world || !this.comp) return;
-    const scale = disp.width / this.comp.vw;
+    // POIs are fixed in world space. ResizeObserver also catches font and
+    // translated text metrics changing without a viewport resize.
+    const root = getComputedStyle(document.documentElement);
+    const bottom = root.getPropertyValue('--safe-bottom');
+    const view = [
+      this.world.camX, this.world.camY, this.comp.vw, this.comp.vh,
+      disp.left, disp.top, disp.width, disp.height, innerWidth, innerHeight, devicePixelRatio,
+      root.getPropertyValue('--safe-left'), root.getPropertyValue('--safe-right'),
+      root.getPropertyValue('--safe-top'), bottom,
+    ].join('|');
+    const changed = view !== this.labelView;
+    if (changed) {
+      this.labelView = view;
+      this.layoutLabels(disp, parseFloat(bottom) || 0);
+    }
 
-    const rootStyle = getComputedStyle(document.documentElement);
-    const safeBottom = parseFloat(rootStyle.getPropertyValue('--safe-bottom')) || 0;
+    const poi = this.world.nearestPOI()?.poi;
+    if (!poi || this.travelOpen()) {
+      if (this.promptPOI) this.prompt.classList.remove('show');
+      this.promptPOI = null;
+      return;
+    }
+    const verb = tPoi(poi, 'verb');
+    if (!changed && poi === this.promptPOI && verb === this.promptLabel!.textContent) return;
+    this.promptPOI = poi;
+    if (this.promptLabel!.textContent !== verb) this.promptLabel!.textContent = verb;
+    const pos = this.world.poiWorldPos(poi);
+    this.placePinned(this.prompt, this.worldToCss(pos.x, pos.y + poi.labelDy, disp));
+    this.prompt.classList.add('show');
+  }
 
+  private layoutLabels(disp: DOMRect, safeBottom: number): void {
+    const scale = disp.width / this.comp!.vw;
     // 1) pin every landmark label above its landmark — labels are always
     //    visible, clamping to the screen edges on both axes
     for (const { poi, el } of this.labels) {
-      const pos = this.world.poiWorldPos(poi);
-      this.placePinned(el, this.worldToCss(pos.x, pos.y + poi.labelDy));
+      const pos = this.world!.poiWorldPos(poi);
+      this.placePinned(el, this.worldToCss(pos.x, pos.y + poi.labelDy, disp));
     }
 
     // 2) separate overlapping labels vertically so none ever hides another:
@@ -454,8 +489,8 @@ export class HomeLevel implements Level {
     // 3) chevrons: only when the landmark itself is fully out of view does the
     //    label grow an arrow, hugging the label on the side facing the landmark
     for (const { poi, el, arrow } of this.labels) {
-      const pos = this.world.poiWorldPos(poi);
-      const pc = this.worldToCss(pos.x, pos.y);
+      const pos = this.world!.poiWorldPos(poi);
+      const pc = this.worldToCss(pos.x, pos.y, disp);
       const R = 28 * scale; // ≈ a landmark sprite's on-screen extent
       const onScreen = pc.x > -R && pc.x < disp.width + R && pc.y > -R && pc.y < disp.height + R;
       if (onScreen) {
@@ -473,17 +508,6 @@ export class HomeLevel implements Level {
       arrow.style.left = `${w / 2 + Math.cos(ang) * (w / 2 + 8)}px`;
       arrow.style.top = `${h / 2 + Math.sin(ang) * (h / 2 + 6)}px`;
       arrow.style.transform = `translate(-50%, -50%) rotate(${ang}rad)`;
-    }
-    // the interaction tip only appears when the hero is close
-    const near = this.world.nearestPOI();
-    if (near && !this.travelOpen()) {
-      const pos = this.world.poiWorldPos(near.poi);
-      const css = this.worldToCss(pos.x, pos.y + near.poi.labelDy);
-      this.placePinned(this.prompt, css);
-      this.promptLabel!.textContent = tPoi(near.poi, 'verb');
-      this.prompt.classList.add('show');
-    } else {
-      this.prompt.classList.remove('show');
     }
   }
 

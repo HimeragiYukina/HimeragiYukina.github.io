@@ -3,7 +3,7 @@
  * Owns the tile map, props, hero, camera, particles, dynamic lighting and the
  * per-frame render into the HD-2D compositor's scene/glow layers.
  */
-import { Sprites, TILE } from './sprites';
+import { generateHorizonSprites, Sprites, TILE } from './sprites';
 import { mulberry32, hash2 } from './rng';
 import { Compositor } from './post';
 import { HeroJump } from './jump';
@@ -172,13 +172,12 @@ export class World {
   private variant = new Uint8Array(MAP_W * MAP_H);
   private props: Prop[] = [];
   private ground!: HTMLCanvasElement;
-  private sky!: HTMLCanvasElement;
+  private readonly horizon = getHorizon();
   private fogSprite!: HTMLCanvasElement;
   private lightmap!: HTMLCanvasElement;
   private lightCtx!: CanvasRenderingContext2D;
-  /** offscreen layer the frame's cast shadows composite into (viewport-sized) */
-  private shadowLayer!: HTMLCanvasElement;
-  private shadowCtx!: CanvasRenderingContext2D;
+  private shadowView?: { cx: number; cy: number; sunX: number; sunY: number };
+  private shadowLayers?: { far: HTMLCanvasElement; near: HTMLCanvasElement };
   private nearShadows = new Map<HTMLCanvasElement, HTMLCanvasElement>();
   private farShadows = new Map<HTMLCanvasElement, HTMLCanvasElement>();
 
@@ -204,14 +203,11 @@ export class World {
   private dust: Dust[] = [];
   /** shoreline foam samples along the analytic coast, with inland normals */
   private shore: { x: number; y: number; nx: number; ny: number; ph: number }[] = [];
-  private seaPattern!: HTMLCanvasElement;
 
   constructor(private spr: Sprites) {
     this.buildMap();
     this.buildGround();
-    this.buildSky();
     this.buildFogSprite();
-    this.buildSeaPattern();
     this.initParticles();
   }
 
@@ -519,9 +515,7 @@ export class World {
     };
     // `hitbox` (foot-relative px) is optional: omit → the sprite default above;
     // pass a rect to tune; pass an empty rect (w/h ≤ 0) to make it non-blocking.
-    // Shadows are NOT baked here: shadow-casting props render their shadow every
-    // frame from the live on-screen sun position (see renderShadows), so the
-    // cast direction tracks the sun when the window resizes.
+    // Project these static props again when the camera or sun moves (see renderShadows).
     const add = (img: HTMLCanvasElement, tx: number, ty: number, jx = 0, jy = 0, shadow = true, shadowDx = 0, shadowDy = 0, hitbox?: HitboxSpec | null) => {
       const p = px(tx, ty);
       this.props.push({ img, x: p.x + jx, y: p.y + jy, shadow, shDx: shadowDx, shDy: shadowDy });
@@ -653,65 +647,6 @@ export class World {
     }
 
     this.props.sort((a, b) => a.y - b.y);
-  }
-
-  private buildSky(): void {
-    // Majula at golden hour: dusty blue-violet overhead melting into a blaze
-    // of amber at the sea, with heavy sunset clouds rimmed in light. Laid out
-    // at the thin sky band's aspect so the whole gradient and every cloud
-    // stay visible when it is drawn between the screen top and the skyline.
-    this.sky = document.createElement('canvas');
-    this.sky.width = 760;
-    this.sky.height = 88;
-    const x = this.sky.getContext('2d')!;
-    const grad = x.createLinearGradient(0, 0, 0, 88);
-    grad.addColorStop(0, '#3c3654');
-    grad.addColorStop(0.35, '#6e5a70');
-    grad.addColorStop(0.62, '#c07850');
-    grad.addColorStop(0.85, '#eda45c');
-    grad.addColorStop(1, '#f8c878');
-    x.fillStyle = grad;
-    x.fillRect(0, 0, 760, 88);
-
-    // dramatic clouds: dark slate bodies, undersides caught by the sun
-    const cloud = (cx0: number, cy0: number, w: number, h: number, seed: number) => {
-      for (let j = -h; j <= h; j++) {
-        const t = j / h;
-        const rowW = w * Math.sqrt(Math.max(0, 1 - t * t)) * (0.72 + 0.5 * hash2(seed, j, 17));
-        const rx = Math.round(cx0 - rowW / 2 + (hash2(seed, j, 23) - 0.5) * 10);
-        x.fillStyle = j >= h - 2 ? '#c08060' : j <= -h + 2 ? '#443a58' : '#4c3c54';
-        x.fillRect(rx, cy0 + j, Math.round(rowW), 1);
-        // ragged rim-lit wisps trailing off the bright edge
-        if (j === h - 1 && hash2(seed, j, 31) > 0.4) {
-          x.fillStyle = '#cf9060';
-          x.fillRect(rx + Math.round(rowW), cy0 + j, Math.round(6 + hash2(seed, 7, 5) * 14), 1);
-        }
-      }
-    };
-    cloud(110, 12, 120, 8, 1);
-    cloud(210, 15, 80, 5, 8);
-    cloud(340, 8, 150, 7, 2);
-    cloud(620, 14, 130, 8, 3);
-    cloud(540, 19, 70, 4, 9);
-    cloud(500, 28, 100, 5, 4);
-    cloud(160, 34, 80, 4, 5);
-    cloud(690, 38, 90, 4, 6);
-    cloud(300, 44, 110, 4, 7);
-  }
-
-  /** Subtle tileable noise overlaid on the open sea so it doesn't read flat. */
-  private buildSeaPattern(): void {
-    this.seaPattern = document.createElement('canvas');
-    this.seaPattern.width = 64;
-    this.seaPattern.height = 64;
-    const x = this.seaPattern.getContext('2d')!;
-    for (let n = 0; n < 150; n++) {
-      const px = Math.floor(hash2(n, 1, 57) * 64);
-      const py = Math.floor(hash2(n, 2, 57) * 64);
-      const w = hash2(n, 3, 57) > 0.7 ? 3 : 2;
-      x.fillStyle = hash2(n, 4, 57) > 0.5 ? 'rgba(255,245,235,0.05)' : 'rgba(0,0,10,0.09)';
-      x.fillRect(px, py, w, 1);
-    }
   }
 
   private buildFogSprite(): void {
@@ -1018,178 +953,6 @@ export class World {
     }
   }
 
-  /**
-   * The dusk horizon alone — sky band, sun, clouds, open sea, headland,
-   * drowned ruins, reflections and glitter; no peninsula, props or hero.
-   * Article pages run this behind their content so every page shares the
-   * hub's living backdrop. The camera centers on the world horizontally and
-   * bottom-anchors like the hub, and the hub's golden-hour ambient multiply
-   * is applied (without its POI lights) so the tone matches.
-   */
-  renderBackdrop(comp: Compositor, t: number): void {
-    const sx = comp.sceneCtx;
-    const gx = comp.glowCtx;
-    const vw = comp.vw;
-    const vh = comp.vh;
-    this.camX = (WORLD_W - vw) / 2;
-    this.camY = WORLD_H - vh;
-    const cx = Math.round(this.camX);
-    const cy = Math.round(this.camY);
-    gx.clearRect(0, 0, vw, vh);
-    this.renderSkySea(sx, gx, vw, vh, cx, cy, t);
-    sx.save();
-    sx.globalCompositeOperation = 'multiply';
-    sx.fillStyle = 'rgb(224,204,178)'; // golden-hour ambient (see applyLighting)
-    sx.fillRect(0, 0, vw, vh);
-    sx.restore();
-  }
-
-  /**
-   * Everything beyond the shore: sky gradient and clouds, the sinking sun and
-   * its glow, the far headland and drowned ruins, the open-sea gradient and
-   * drifting texture, the sun's reflection and shimmer path, surface rocks
-   * and water glitter. Shared by the hub render and the article backdrop.
-   */
-  private renderSkySea(
-    sx: CanvasRenderingContext2D, gx: CanvasRenderingContext2D,
-    vw: number, vh: number, cx: number, cy: number, t: number,
-  ) {
-    const horizonY = HORIZON_ROW * TILE - cy;
-    // where the tile-sea begins (one row above HORIZON_ROW)
-    const cliffTop = (HORIZON_ROW - 1) * TILE - cy;
-    const seaTop = cliffTop - 34;
-
-    /* --- sky: the full violet-to-amber band between screen top and the
-       skyline, so the whole gradient and every cloud stay visible --- */
-    sx.fillStyle = '#3c3654';
-    sx.fillRect(0, 0, vw, vh);
-    sx.drawImage(this.sky, 0, 0, this.sky.width, this.sky.height, 0, 0, vw, Math.max(1, Math.round(seaTop) + 2));
-
-    // low golden sun, sinking into the sea — the waterline occludes its lower
-    // third (the sea fill below paints over the scene copy; the glow copy is
-    // clipped so the bloom stops at the waterline too)
-    const sunX = Math.round(vw * 0.66 - cx * 0.03);
-    const sunY = Math.round(seaTop - 26);
-    const sunCx = sunX + this.spr.sun.width / 2;
-    const sunCy = sunY + this.spr.sun.height / 2;
-    sx.drawImage(this.spr.sun, sunX, sunY);
-    gx.save();
-    gx.beginPath();
-    gx.rect(0, 0, vw, Math.max(0, seaTop));
-    gx.clip();
-    gx.globalAlpha = 0.55;
-    gx.drawImage(this.spr.sun, sunX, sunY);
-    gx.restore();
-    // the halo tracks the sun: centered on the visible part of the disc —
-    // midway between its top and the waterline (clamped to the disc center
-    // when the sun rides fully above the sea)
-    const haloY = Math.round(Math.min(sunCy, (sunY + seaTop) / 2));
-    this.emissive(gx, sunCx, haloY, 110, 'rgba(255,190,110,0.28)');
-
-    // the headland across the bay and the ruins drowned in the shallows —
-    // both drawn with their feet below the waterline, so the sea swallows them
-    const hl = this.spr.headland;
-    const hw = Math.round(hl.width * 0.65);
-    const hh = Math.round(hl.height * 0.65);
-    // the cliff always stays left of the sun: on narrow viewports the sun
-    // (riding at ~2/3 width) drifts toward the parallax-anchored headland,
-    // so cap the headland's right edge just short of the disc
-    const hlX = Math.min(Math.round(-cx * 0.05 - 12), sunX - hw - 8);
-    sx.drawImage(hl, hlX, Math.round(seaTop + 4 - hh), hw, hh);
-    const ru = this.spr.drownedRuins;
-    const rw = Math.round(ru.width * 0.4);
-    const rh = Math.round(ru.height * 0.4);
-    sx.drawImage(ru, Math.round(vw * 0.3 - rw / 2 - cx * 0.1), Math.round(seaTop + 3 - rh), rw, rh);
-
-    // the ocean: one continuous gradient from the glowing horizon line all
-    // the way down the screen — it also fills the margins around the map,
-    // so the world has no visible border
-    if (seaTop < vh) {
-      const span = Math.max(1, vh - seaTop);
-      // the sunset glow is confined to a narrow band at the horizon: the sea
-      // must reach its stable body color before the northern coastline so the
-      // water reads the same on both sides of the peninsula
-      const seaG = sx.createLinearGradient(0, seaTop, 0, vh);
-      seaG.addColorStop(0, '#c98a52');
-      seaG.addColorStop(Math.min(1, 16 / span), '#8a6260');
-      seaG.addColorStop(Math.min(1, 32 / span), '#5a4b58');
-      seaG.addColorStop(Math.min(1, 52 / span), '#453e50');
-      seaG.addColorStop(Math.min(1, 180 / span), '#332e42');
-      seaG.addColorStop(1, '#252031');
-      sx.fillStyle = seaG;
-      sx.fillRect(0, Math.max(0, seaTop), vw, vh - Math.max(0, seaTop));
-      // drifting texture, anchored to the world so it doesn't swim on resize
-      sx.save();
-      sx.beginPath();
-      sx.rect(0, Math.max(0, seaTop + 12), vw, vh);
-      sx.clip();
-      const px0 = -(((cx % 64) + 64) % 64) - 64;
-      const py0 = -(((cy % 64) + 64) % 64) - 64;
-      for (let yy = py0; yy < vh; yy += 64)
-        for (let xx = px0; xx < vw; xx += 64)
-          sx.drawImage(this.seaPattern, xx, yy);
-      sx.restore();
-    }
-
-    // the sun's mirrored reflection, vertically compressed and faded
-    sx.save();
-    sx.beginPath();
-    sx.rect(0, seaTop, vw, cliffTop - seaTop + 2);
-    sx.clip();
-    sx.globalAlpha = 0.4;
-    sx.translate(0, 1.5 * seaTop);
-    sx.scale(1, -0.5);
-    sx.drawImage(this.spr.sun, sunX, sunY);
-    sx.restore();
-    // a shimmering reflection path widening all the way to the shore
-    // (the land is drawn later, so it clips the path naturally)
-    for (let y2 = Math.round(seaTop) + 2; y2 < vh; y2++) {
-      const k = (y2 - seaTop) / (cliffTop - seaTop);
-      const w2 = Math.min(64, 5 + k * 36);
-      const a = Math.max(0.05, 0.24 * (1 - k * 0.3)) * (0.7 + 0.3 * Math.sin(t * 2.2 + y2 * 1.7));
-      sx.fillStyle = `rgba(255,198,120,${a.toFixed(2)})`;
-      const jit = (hash2(y2, 3, 29) - 0.5) * 7;
-      sx.fillRect(Math.round(sunCx - w2 / 2 + jit), y2, Math.round(w2), 1);
-    }
-
-    // dark rocks and drowned spires breaking the surface
-    for (let k2 = 0; k2 < 10; k2++) {
-      const n = hash2(k2, 5, 33);
-      const spx = Math.round(n * vw);
-      const depth = hash2(k2, 9, 33); // 0 far, 1 near
-      const hgt = 3 + depth * 9;
-      const baseY = Math.round(seaTop + 4 + depth * (cliffTop - seaTop - 7));
-      sx.fillStyle = '#241c26';
-      for (let r2 = 0; r2 < hgt; r2++) {
-        const w3 = Math.max(1, Math.round((1 - r2 / hgt) * (2 + depth * 4)));
-        sx.fillRect(spx - (w3 >> 1) + (r2 % 3 === 0 ? 1 : 0), baseY - r2, w3, 1);
-      }
-      // sunlit flank + foam at the waterline
-      sx.fillStyle = 'rgba(240,170,100,0.55)';
-      sx.fillRect(spx + 1, baseY - Math.round(hgt * 0.6), 1, Math.round(hgt * 0.4));
-      sx.fillStyle = 'rgba(240,214,170,0.45)';
-      sx.fillRect(spx - 2, baseY + 1, 5, 1);
-    }
-
-    // glitter across all open water, densest in the sun's reflection column
-    for (let i = 0; i < vw; i += 2) {
-      const n = hash2(i, 7, 9);
-      const ph = Math.sin(t * (0.8 + n) + n * 40 + i * 0.3);
-      if (ph > 0.6) {
-        const gy2 = seaTop + 2 + Math.floor(n * Math.max(1, vh - seaTop - 3));
-        const nearSun = Math.abs(i - sunCx) < 30;
-        sx.fillStyle = nearSun ? 'rgba(255,214,140,0.9)' : 'rgba(210,190,190,0.32)';
-        sx.fillRect(i, gy2, 1, 1);
-        if (nearSun && ph > 0.85 && gy2 < cliffTop) {
-          gx.fillStyle = 'rgba(255,214,140,0.5)';
-          gx.fillRect(i, gy2, 1, 1);
-        }
-      }
-    }
-
-    return { horizonY, sunCx, sunCy, sunY, sunRadius: seaTop - sunY };
-  }
-
   render(comp: Compositor, t: number, dt: number) {
     const sx = comp.sceneCtx;
     const gx = comp.glowCtx;
@@ -1220,7 +983,7 @@ export class World {
     gx.clearRect(0, 0, vw, vh);
 
     /* --- sky, sun, sea and everything beyond the shore --- */
-    const sky = this.renderSkySea(sx, gx, vw, vh, cx, cy, t);
+    const sky = this.horizon.renderSkySea(sx, gx, vw, vh, cx, cy, t);
     const { horizonY, sunCx, sunY } = sky;
 
     /* --- ground --- */
@@ -1362,11 +1125,11 @@ export class World {
 
     /* --- landmark glows (runes, candle, shrine tips) --- */
     const glyph = lp('about', 8, -12.8);
-    this.emissive(gx, glyph.x, glyph.y, 10, `rgba(120,200,220,${(0.18 + 0.06 * Math.sin(t * 2)).toFixed(2)})`); // monument glyphs
+    emissive(gx, glyph.x, glyph.y, 10, `rgba(120,200,220,${(0.18 + 0.06 * Math.sin(t * 2)).toFixed(2)})`); // monument glyphs
     const wnd = lp('research', -1.6, 1.6);
-    this.emissive(gx, wnd.x, wnd.y, 8, 'rgba(255,180,100,0.5)'); // mansion study window
+    emissive(gx, wnd.x, wnd.y, 8, 'rgba(255,180,100,0.5)'); // mansion study window
     const coals = lp('mods', 1.6, 9.6);
-    this.emissive(gx, coals.x, coals.y, 11, `rgba(255,140,60,${(0.45 + 0.12 * coalPulse).toFixed(2)})`); // forge coals
+    emissive(gx, coals.x, coals.y, 11, `rgba(255,140,60,${(0.45 + 0.12 * coalPulse).toFixed(2)})`); // forge coals
 
     /* --- wisps --- */
     for (const wsp of this.wisps) {
@@ -1454,14 +1217,6 @@ export class World {
     return { x: p.tx * TILE + dx - cx, y: p.ty * TILE + dy - cy };
   }
 
-  private emissive(gx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string): void {
-    const g = gx.createRadialGradient(x, y, 1, x, y, r);
-    g.addColorStop(0, color);
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    gx.fillStyle = g;
-    gx.fillRect(x - r, y - r, r * 2, r * 2);
-  }
-
   /** Split by sprite height: contact stays sharp and distant edges diffuse. */
   private silhouette(img: HTMLCanvasElement, far: boolean): HTMLCanvasElement {
     const cache = far ? this.farShadows : this.nearShadows;
@@ -1487,46 +1242,61 @@ export class World {
   /**
    * Realtime cast shadows — each shadow-casting prop's silhouette, projected
    * away from the sun's live world position (which depends on the viewport,
-   * so shadows swing when the window resizes). Reuse a single buffer
-   * for both depth ranges, compositing each before drawing the sprites.
+   * so shadows swing when the window resizes). Keep the two projections separate
+   * to preserve their original blur, opacity and order over the live scene.
    */
   private renderShadows(sx: CanvasRenderingContext2D, vw: number, vh: number, cx: number, cy: number, sunX: number, sunY: number): void {
-    if (!this.shadowLayer || this.shadowLayer.width !== vw || this.shadowLayer.height !== vh) {
-      this.shadowLayer = document.createElement('canvas');
-      this.shadowLayer.width = vw;
-      this.shadowLayer.height = vh;
-      this.shadowCtx = this.shadowLayer.getContext('2d')!;
+    let layers = this.shadowLayers;
+    if (!layers || layers.far.width !== vw || layers.far.height !== vh) {
+      const layer = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = vw;
+        canvas.height = vh;
+        return canvas;
+      };
+      this.shadowLayers = layers = { far: layer(), near: layer() };
+      this.shadowView = undefined;
     }
-    const sc = this.shadowCtx;
+    const view = this.shadowView;
+    if (!view || view.cx !== cx || view.cy !== cy || view.sunX !== sunX || view.sunY !== sunY) {
+      this.projectShadows(layers.far, true, cx, cy, sunX, sunY);
+      this.projectShadows(layers.near, false, cx, cy, sunX, sunY);
+      this.shadowView = { cx, cy, sunX, sunY };
+    }
     sx.save();
-    for (const far of [true, false]) {
-      sc.setTransform(1, 0, 0, 1, 0, 0);
-      sc.clearRect(0, 0, vw, vh);
-      const wScale = 0.9;
-      for (const p of this.props) {
-        if (!p.shadow) continue;
-        // (shDx, shDy) nudge the shadow's root off the sprite foot — e.g. sunk
-        // up into the base so the seam hides under the prop's own footprint
-        const fx = p.x + p.shDx;
-        const fy = p.y + p.shDy;
-        const W = p.img.width;
-        const H = p.img.height;
-        // rough cull: a shadow reaches at most ~H*0.95 from its root
-        const reach = H * 0.95 + W;
-        if (fx - cx < -reach || fy - cy < -reach || fx - cx > vw + reach || fy - cy > vh + reach) continue;
-        const d = Math.hypot(fx - sunX, fy - sunY) || 1;
-        const dvx = ((fx - sunX) / d) * 0.95; // per-height cast length —
-        const dvy = ((fy - sunY) / d) * 0.95; // the low sun casts long
-        // maps sprite pixel (ix,iy) → foot + right*(ix-W/2) + up*(H-iy)*castVec
-        sc.setTransform(wScale, 0, -dvx, -dvy, fx - (W / 2) * wScale + H * dvx - cx, fy + H * dvy - cy);
-        sc.drawImage(this.silhouette(p.img, far), 0, 0);
-      }
-      sc.setTransform(1, 0, 0, 1, 0, 0);
-      sx.globalAlpha = far ? 0.27 : 0.39;
-      sx.filter = far ? 'blur(2.6px)' : 'blur(0.65px)';
-      sx.drawImage(this.shadowLayer, 0, 0);
-    }
+    sx.globalAlpha = 0.27;
+    sx.filter = 'blur(2.6px)';
+    sx.drawImage(layers.far, 0, 0);
+    sx.globalAlpha = 0.39;
+    sx.filter = 'blur(0.65px)';
+    sx.drawImage(layers.near, 0, 0);
     sx.restore();
+  }
+
+  private projectShadows(layer: HTMLCanvasElement, far: boolean, cx: number, cy: number, sunX: number, sunY: number): void {
+    const { width: vw, height: vh } = layer;
+    const sc = layer.getContext('2d')!;
+    sc.resetTransform();
+    sc.clearRect(0, 0, vw, vh);
+    const wScale = 0.9;
+    for (const p of this.props) {
+      if (!p.shadow) continue;
+      // (shDx, shDy) nudge the shadow's root off the sprite foot — e.g. sunk
+      // up into the base so the seam hides under the prop's own footprint
+      const fx = p.x + p.shDx;
+      const fy = p.y + p.shDy;
+      const W = p.img.width;
+      const H = p.img.height;
+      // rough cull: a shadow reaches at most ~H*0.95 from its root
+      const reach = H * 0.95 + W;
+      if (fx - cx < -reach || fy - cy < -reach || fx - cx > vw + reach || fy - cy > vh + reach) continue;
+      const d = Math.hypot(fx - sunX, fy - sunY) || 1;
+      const dvx = ((fx - sunX) / d) * 0.95; // per-height cast length —
+      const dvy = ((fy - sunY) / d) * 0.95; // the low sun casts long
+      // maps sprite pixel (ix,iy) → foot + right*(ix-W/2) + up*(H-iy)*castVec
+      sc.setTransform(wScale, 0, -dvx, -dvy, fx - (W / 2) * wScale + H * dvx - cx, fy + H * dvy - cy);
+      sc.drawImage(this.silhouette(p.img, far), 0, 0);
+    }
   }
 
   private applyLighting(
@@ -1638,5 +1408,259 @@ export class World {
     if (!p) return false;
     const pos = this.poiWorldPos(p);
     return this.requestMoveTo(pos.x, pos.y + TILE * 1.2);
+  }
+}
+
+function emissive(gx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string): void {
+  const g = gx.createRadialGradient(x, y, 1, x, y, r);
+  g.addColorStop(0, color);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  gx.fillStyle = g;
+  gx.fillRect(x - r, y - r, r * 2, r * 2);
+}
+
+// Both scenes share immutable textures. Camera coordinates belong to the caller.
+let horizon: Horizon | undefined;
+export function getHorizon(): Horizon {
+  return horizon ??= new Horizon();
+}
+
+class Horizon {
+  private readonly spr = generateHorizonSprites();
+  private sky!: HTMLCanvasElement;
+  private seaPattern!: HTMLCanvasElement;
+
+  constructor() {
+    this.buildSky();
+    this.buildSeaPattern();
+  }
+
+  private buildSky(): void {
+    // Majula at golden hour: dusty blue-violet overhead melting into a blaze
+    // of amber at the sea, with heavy sunset clouds rimmed in light. Laid out
+    // at the thin sky band's aspect so the whole gradient and every cloud
+    // stay visible when it is drawn between the screen top and the skyline.
+    this.sky = document.createElement('canvas');
+    this.sky.width = 760;
+    this.sky.height = 88;
+    const x = this.sky.getContext('2d')!;
+    const grad = x.createLinearGradient(0, 0, 0, 88);
+    grad.addColorStop(0, '#3c3654');
+    grad.addColorStop(0.35, '#6e5a70');
+    grad.addColorStop(0.62, '#c07850');
+    grad.addColorStop(0.85, '#eda45c');
+    grad.addColorStop(1, '#f8c878');
+    x.fillStyle = grad;
+    x.fillRect(0, 0, 760, 88);
+
+    // dramatic clouds: dark slate bodies, undersides caught by the sun
+    const cloud = (cx0: number, cy0: number, w: number, h: number, seed: number) => {
+      for (let j = -h; j <= h; j++) {
+        const t = j / h;
+        const rowW = w * Math.sqrt(Math.max(0, 1 - t * t)) * (0.72 + 0.5 * hash2(seed, j, 17));
+        const rx = Math.round(cx0 - rowW / 2 + (hash2(seed, j, 23) - 0.5) * 10);
+        x.fillStyle = j >= h - 2 ? '#c08060' : j <= -h + 2 ? '#443a58' : '#4c3c54';
+        x.fillRect(rx, cy0 + j, Math.round(rowW), 1);
+        // ragged rim-lit wisps trailing off the bright edge
+        if (j === h - 1 && hash2(seed, j, 31) > 0.4) {
+          x.fillStyle = '#cf9060';
+          x.fillRect(rx + Math.round(rowW), cy0 + j, Math.round(6 + hash2(seed, 7, 5) * 14), 1);
+        }
+      }
+    };
+    cloud(110, 12, 120, 8, 1);
+    cloud(210, 15, 80, 5, 8);
+    cloud(340, 8, 150, 7, 2);
+    cloud(620, 14, 130, 8, 3);
+    cloud(540, 19, 70, 4, 9);
+    cloud(500, 28, 100, 5, 4);
+    cloud(160, 34, 80, 4, 5);
+    cloud(690, 38, 90, 4, 6);
+    cloud(300, 44, 110, 4, 7);
+  }
+
+  /** Subtle tileable noise overlaid on the open sea so it doesn't read flat. */
+  private buildSeaPattern(): void {
+    this.seaPattern = document.createElement('canvas');
+    this.seaPattern.width = 64;
+    this.seaPattern.height = 64;
+    const x = this.seaPattern.getContext('2d')!;
+    for (let n = 0; n < 150; n++) {
+      const px = Math.floor(hash2(n, 1, 57) * 64);
+      const py = Math.floor(hash2(n, 2, 57) * 64);
+      const w = hash2(n, 3, 57) > 0.7 ? 3 : 2;
+      x.fillStyle = hash2(n, 4, 57) > 0.5 ? 'rgba(255,245,235,0.05)' : 'rgba(0,0,10,0.09)';
+      x.fillRect(px, py, w, 1);
+    }
+  }
+
+  /**
+   * The dusk horizon alone — sky band, sun, clouds, open sea, headland,
+   * drowned ruins, reflections and glitter; no peninsula, props or hero.
+   * Article pages run this behind their content so every page shares the
+   * hub's living backdrop. The camera centers on the world horizontally and
+   * bottom-anchors like the hub, and the hub's golden-hour ambient multiply
+   * is applied (without its POI lights) so the tone matches.
+   */
+  renderBackdrop(comp: Compositor, t: number): void {
+    const sx = comp.sceneCtx;
+    const gx = comp.glowCtx;
+    const vw = comp.vw;
+    const vh = comp.vh;
+    const cx = Math.round((WORLD_W - vw) / 2);
+    const cy = WORLD_H - vh;
+    gx.clearRect(0, 0, vw, vh);
+    this.renderSkySea(sx, gx, vw, vh, cx, cy, t);
+    sx.save();
+    sx.globalCompositeOperation = 'multiply';
+    sx.fillStyle = 'rgb(224,204,178)'; // golden-hour ambient (see applyLighting)
+    sx.fillRect(0, 0, vw, vh);
+    sx.restore();
+  }
+
+  /**
+   * Everything beyond the shore: sky gradient and clouds, the sinking sun and
+   * its glow, the far headland and drowned ruins, the open-sea gradient and
+   * drifting texture, the sun's reflection and shimmer path, surface rocks
+   * and water glitter. Shared by the hub render and the article backdrop.
+   */
+  renderSkySea(
+    sx: CanvasRenderingContext2D, gx: CanvasRenderingContext2D,
+    vw: number, vh: number, cx: number, cy: number, t: number,
+  ) {
+    const horizonY = HORIZON_ROW * TILE - cy;
+    // where the tile-sea begins (one row above HORIZON_ROW)
+    const cliffTop = (HORIZON_ROW - 1) * TILE - cy;
+    const seaTop = cliffTop - 34;
+
+    /* --- sky: the full violet-to-amber band between screen top and the
+       skyline, so the whole gradient and every cloud stay visible --- */
+    sx.fillStyle = '#3c3654';
+    sx.fillRect(0, 0, vw, vh);
+    sx.drawImage(this.sky, 0, 0, this.sky.width, this.sky.height, 0, 0, vw, Math.max(1, Math.round(seaTop) + 2));
+
+    // low golden sun, sinking into the sea — the waterline occludes its lower
+    // third (the sea fill below paints over the scene copy; the glow copy is
+    // clipped so the bloom stops at the waterline too)
+    const sunX = Math.round(vw * 0.66 - cx * 0.03);
+    const sunY = Math.round(seaTop - 26);
+    const sunCx = sunX + this.spr.sun.width / 2;
+    const sunCy = sunY + this.spr.sun.height / 2;
+    sx.drawImage(this.spr.sun, sunX, sunY);
+    gx.save();
+    gx.beginPath();
+    gx.rect(0, 0, vw, Math.max(0, seaTop));
+    gx.clip();
+    gx.globalAlpha = 0.55;
+    gx.drawImage(this.spr.sun, sunX, sunY);
+    gx.restore();
+    // the halo tracks the sun: centered on the visible part of the disc —
+    // midway between its top and the waterline (clamped to the disc center
+    // when the sun rides fully above the sea)
+    const haloY = Math.round(Math.min(sunCy, (sunY + seaTop) / 2));
+    emissive(gx, sunCx, haloY, 110, 'rgba(255,190,110,0.28)');
+
+    // the headland across the bay and the ruins drowned in the shallows —
+    // both drawn with their feet below the waterline, so the sea swallows them
+    const hl = this.spr.headland;
+    const hw = Math.round(hl.width * 0.65);
+    const hh = Math.round(hl.height * 0.65);
+    // the cliff always stays left of the sun: on narrow viewports the sun
+    // (riding at ~2/3 width) drifts toward the parallax-anchored headland,
+    // so cap the headland's right edge just short of the disc
+    const hlX = Math.min(Math.round(-cx * 0.05 - 12), sunX - hw - 8);
+    sx.drawImage(hl, hlX, Math.round(seaTop + 4 - hh), hw, hh);
+    const ru = this.spr.drownedRuins;
+    const rw = Math.round(ru.width * 0.4);
+    const rh = Math.round(ru.height * 0.4);
+    sx.drawImage(ru, Math.round(vw * 0.3 - rw / 2 - cx * 0.1), Math.round(seaTop + 3 - rh), rw, rh);
+
+    // the ocean: one continuous gradient from the glowing horizon line all
+    // the way down the screen — it also fills the margins around the map,
+    // so the world has no visible border
+    if (seaTop < vh) {
+      const span = Math.max(1, vh - seaTop);
+      // the sunset glow is confined to a narrow band at the horizon: the sea
+      // must reach its stable body color before the northern coastline so the
+      // water reads the same on both sides of the peninsula
+      const seaG = sx.createLinearGradient(0, seaTop, 0, vh);
+      seaG.addColorStop(0, '#c98a52');
+      seaG.addColorStop(Math.min(1, 16 / span), '#8a6260');
+      seaG.addColorStop(Math.min(1, 32 / span), '#5a4b58');
+      seaG.addColorStop(Math.min(1, 52 / span), '#453e50');
+      seaG.addColorStop(Math.min(1, 180 / span), '#332e42');
+      seaG.addColorStop(1, '#252031');
+      sx.fillStyle = seaG;
+      sx.fillRect(0, Math.max(0, seaTop), vw, vh - Math.max(0, seaTop));
+      // drifting texture, anchored to the world so it doesn't swim on resize
+      sx.save();
+      sx.beginPath();
+      sx.rect(0, Math.max(0, seaTop + 12), vw, vh);
+      sx.clip();
+      const px0 = -(((cx % 64) + 64) % 64) - 64;
+      const py0 = -(((cy % 64) + 64) % 64) - 64;
+      for (let yy = py0; yy < vh; yy += 64)
+        for (let xx = px0; xx < vw; xx += 64)
+          sx.drawImage(this.seaPattern, xx, yy);
+      sx.restore();
+    }
+
+    // the sun's mirrored reflection, vertically compressed and faded
+    sx.save();
+    sx.beginPath();
+    sx.rect(0, seaTop, vw, cliffTop - seaTop + 2);
+    sx.clip();
+    sx.globalAlpha = 0.4;
+    sx.translate(0, 1.5 * seaTop);
+    sx.scale(1, -0.5);
+    sx.drawImage(this.spr.sun, sunX, sunY);
+    sx.restore();
+    // a shimmering reflection path widening all the way to the shore
+    // (the land is drawn later, so it clips the path naturally)
+    for (let y2 = Math.round(seaTop) + 2; y2 < vh; y2++) {
+      const k = (y2 - seaTop) / (cliffTop - seaTop);
+      const w2 = Math.min(64, 5 + k * 36);
+      const a = Math.max(0.05, 0.24 * (1 - k * 0.3)) * (0.7 + 0.3 * Math.sin(t * 2.2 + y2 * 1.7));
+      sx.fillStyle = `rgba(255,198,120,${a.toFixed(2)})`;
+      const jit = (hash2(y2, 3, 29) - 0.5) * 7;
+      sx.fillRect(Math.round(sunCx - w2 / 2 + jit), y2, Math.round(w2), 1);
+    }
+
+    // dark rocks and drowned spires breaking the surface
+    for (let k2 = 0; k2 < 10; k2++) {
+      const n = hash2(k2, 5, 33);
+      const spx = Math.round(n * vw);
+      const depth = hash2(k2, 9, 33); // 0 far, 1 near
+      const hgt = 3 + depth * 9;
+      const baseY = Math.round(seaTop + 4 + depth * (cliffTop - seaTop - 7));
+      sx.fillStyle = '#241c26';
+      for (let r2 = 0; r2 < hgt; r2++) {
+        const w3 = Math.max(1, Math.round((1 - r2 / hgt) * (2 + depth * 4)));
+        sx.fillRect(spx - (w3 >> 1) + (r2 % 3 === 0 ? 1 : 0), baseY - r2, w3, 1);
+      }
+      // sunlit flank + foam at the waterline
+      sx.fillStyle = 'rgba(240,170,100,0.55)';
+      sx.fillRect(spx + 1, baseY - Math.round(hgt * 0.6), 1, Math.round(hgt * 0.4));
+      sx.fillStyle = 'rgba(240,214,170,0.45)';
+      sx.fillRect(spx - 2, baseY + 1, 5, 1);
+    }
+
+    // glitter across all open water, densest in the sun's reflection column
+    for (let i = 0; i < vw; i += 2) {
+      const n = hash2(i, 7, 9);
+      const ph = Math.sin(t * (0.8 + n) + n * 40 + i * 0.3);
+      if (ph > 0.6) {
+        const gy2 = seaTop + 2 + Math.floor(n * Math.max(1, vh - seaTop - 3));
+        const nearSun = Math.abs(i - sunCx) < 30;
+        sx.fillStyle = nearSun ? 'rgba(255,214,140,0.9)' : 'rgba(210,190,190,0.32)';
+        sx.fillRect(i, gy2, 1, 1);
+        if (nearSun && ph > 0.85 && gy2 < cliffTop) {
+          gx.fillStyle = 'rgba(255,214,140,0.5)';
+          gx.fillRect(i, gy2, 1, 1);
+        }
+      }
+    }
+
+    return { horizonY, sunCx, sunCy, sunY, sunRadius: seaTop - sunY };
   }
 }

@@ -1,17 +1,11 @@
 /**
  * The hub's dusk horizon as a page background. Owns a Compositor and drives
- * World.renderBackdrop each frame — the same sky, sun, sea and post pipeline
+ * Horizon.renderBackdrop each frame — the same sky, sun, sea and post pipeline
  * as the main page, with no peninsula on it. Article pages mount one behind
  * their content.
  */
 import { Compositor } from './post';
-import { World } from './world';
-import { generateSprites } from './sprites';
-
-// one world for all backdrops, built on first use and reused across pages
-// (kept separate from the hub's own World so gameplay camera state is never
-// clobbered by a backdrop render)
-let backdropWorld: World | null = null;
+import { getHorizon } from './world';
 
 export class Backdrop {
   private comp: Compositor;
@@ -20,7 +14,7 @@ export class Backdrop {
   private onResize = () => this.comp.resize();
 
   constructor(stage: HTMLElement) {
-    if (!backdropWorld) backdropWorld = new World(generateSprites());
+    const horizon = getHorizon();
     this.comp = new Compositor(stage);
     // a background, not a play surface: never captures the pointer
     this.comp.display.style.cursor = 'default';
@@ -29,7 +23,7 @@ export class Backdrop {
     const loop = (now: number) => {
       this.raf = requestAnimationFrame(loop);
       this.comp.resizeIfNeeded();
-      backdropWorld!.renderBackdrop(this.comp, (now - this.start) / 1000);
+      horizon.renderBackdrop(this.comp, (now - this.start) / 1000);
       this.comp.present();
     };
     this.raf = requestAnimationFrame(loop);
