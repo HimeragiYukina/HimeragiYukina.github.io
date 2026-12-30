@@ -61,9 +61,9 @@ export class Router {
     this.navigating = true;
     this.finishIntro();
 
-    // fade to black
+    // The initial frame is already black. Only fade out a mounted level.
     this.fader.classList.remove('clear');
-    await wait(560);
+    if (this.current) await wait(560);
     // Tool execution can be cancelled while the fade is running. Keep the
     // current page mounted and restore visibility before releasing the router.
     if (signal?.aborted) {
