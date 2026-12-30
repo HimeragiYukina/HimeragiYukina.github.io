@@ -159,9 +159,9 @@ export function renderMizuki(inner: HTMLElement) {
     <section>
       <h2>${headingText('NOTABLE RELICS')}</h2>
       <ul class="relic-list">
-        <li><img class="relic-icon" src="${relicMarionette}" alt=""><span>${tr(`<b>Marionette</b> — enemies lose extra HP whenever their Nervous Impairment detonates.`, `<b>悬丝傀儡</b>：敌人的神经损伤爆发时，该敌人额外损失生命值。`)}</span></li>
-        <li><img class="relic-icon" src="${relicCaerulaHeart}" alt=""><span>${tr(`<b>Caerula Heart</b> — +1 energy every turn… but the sea taxes you with NI at the start of each combat.`, `<b>深蓝之心</b>：每回合开始时获得 1 点额外能量，但每场战斗开始时，你都会受到神经损伤。`)}</span></li>
-        <li><img class="relic-icon" src="${relicCaerulaArbor}" alt=""><span>${tr(`<b>Caerula Arbor</b> — gain a Nervous Impairment Reagent on pickup. If you win a fight with at least as much HP as you started with, gain max HP.`, `<b>深蓝之树</b>：拾取时获得一瓶「神经损伤试剂」。战斗胜利时，若当前生命值不低于战斗开始时的生命值，则提高最大生命值。`)}</span></li>
+        <li><img class="relic-icon" loading="lazy" fetchpriority="low" src="${relicMarionette}" alt=""><span>${tr(`<b>Marionette</b> — enemies lose extra HP whenever their Nervous Impairment detonates.`, `<b>悬丝傀儡</b>：敌人的神经损伤爆发时，该敌人额外损失生命值。`)}</span></li>
+        <li><img class="relic-icon" loading="lazy" fetchpriority="low" src="${relicCaerulaHeart}" alt=""><span>${tr(`<b>Caerula Heart</b> — +1 energy every turn… but the sea taxes you with NI at the start of each combat.`, `<b>深蓝之心</b>：每回合开始时获得 1 点额外能量，但每场战斗开始时，你都会受到神经损伤。`)}</span></li>
+        <li><img class="relic-icon" loading="lazy" fetchpriority="low" src="${relicCaerulaArbor}" alt=""><span>${tr(`<b>Caerula Arbor</b> — gain a Nervous Impairment Reagent on pickup. If you win a fight with at least as much HP as you started with, gain max HP.`, `<b>深蓝之树</b>：拾取时获得一瓶「神经损伤试剂」。战斗胜利时，若当前生命值不低于战斗开始时的生命值，则提高最大生命值。`)}</span></li>
       </ul>
       <p>${tr(`All 9 relics are modeled on the biological curios of <em>Mizuki &amp; Caerula Arbor</em>.`, `全部 9 件遗物均以「水月与深蓝之树」中的生物制品陈设为原型。`)}</p>
     </section>
