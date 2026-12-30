@@ -42,7 +42,7 @@ export function makeFluidLevel(router: Router) {
           ${SCENES.map(
             (s) => `
           <figure class="video-card">
-            <video src="${s.src}" autoplay muted loop playsinline preload="metadata"></video>
+            <video data-src="${s.src}" autoplay muted loop playsinline preload="metadata"></video>
             <figcaption><b>${tr(s.title, s.titleZh)}</b><span>${tr(s.desc, s.descZh)}</span><span class="credit">${tr(`© Yunhao Luo · shared with Ubisoft's permission`, `© Yunhao Luo · 经育碧授权展示`)}</span></figcaption>
           </figure>`,
           ).join('')}

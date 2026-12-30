@@ -13,6 +13,7 @@ export function makeArticleLevel(
   let unsubscribe: (() => void) | undefined;
   let escHandler: ((e: KeyboardEvent) => void) | null = null;
   let backdrop: Backdrop | null = null;
+  let videoObserver: IntersectionObserver | undefined;
   return {
     id,
     banner,
@@ -68,6 +69,19 @@ export function makeArticleLevel(
       });
       root.appendChild(inner);
       stage.appendChild(root);
+      // Language changes reinsert the same video elements, preserving playback.
+      const pending = inner.querySelectorAll<HTMLVideoElement>('video[data-src]');
+      if (pending.length) {
+        videoObserver = new IntersectionObserver((entries, observer) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting || !entry.target.isConnected) continue;
+            const video = entry.target as HTMLVideoElement;
+            observer.unobserve(video);
+            video.src = video.dataset.src!;
+          }
+        }, { root, rootMargin: '160px 0px' });
+        pending.forEach(video => videoObserver!.observe(video));
+      }
       stage.appendChild(back);
       // shared top bar: identity, site map (current page inert) and links
       stage.appendChild(buildTopBar(router, id));
@@ -78,6 +92,8 @@ export function makeArticleLevel(
       window.addEventListener('keydown', escHandler);
     },
     unmount() {
+      videoObserver?.disconnect();
+      videoObserver = undefined;
       if (escHandler) window.removeEventListener('keydown', escHandler);
       escHandler = null;
       backdrop?.dispose();
