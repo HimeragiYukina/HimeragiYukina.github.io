@@ -66,6 +66,9 @@ try {
   });
   console.log('browser launched');
   const page = await browser.newPage();
+  // A failed first frame can recover before the first tool assertion.
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.stack ?? error.message));
   console.log('page opened');
   page.setDefaultTimeout(5_000);
   await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
@@ -518,6 +521,7 @@ try {
     assert.ok(tool.parameterDescriptions.every((length) => length <= 150), `${tool.name} exceeds a parameter-description budget`);
   }
 
+  assert.deepEqual(pageErrors, [], 'Uncaught errors during the WebMCP run');
   console.log(`WebMCP smoke test passed: ${Object.entries(results).map(([area, count]) => `${area}=${count}`).join(', ')}`);
 } finally {
   await browser?.close();

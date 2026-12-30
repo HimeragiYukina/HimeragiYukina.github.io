@@ -109,8 +109,11 @@ export class HomeLevel implements Level {
     this.comp.display.addEventListener('pointermove', this.onPointerMove);
     window.addEventListener('resize', this.onResize);
     this.last = performance.now();
-    const loop = (now: number) => {
+    const loop = (frameTime: number) => {
       this.raf = requestAnimationFrame(loop);
+      // The first rAF timestamp can predate mount when startup runs in the
+      // same frame. Never advance the simulation or animation clock backwards.
+      const now = Math.max(frameTime, this.last);
       const dt = Math.min(0.05, (now - this.last) / 1000);
       this.last = now;
       this.tick(dt, (now - this.start) / 1000);
