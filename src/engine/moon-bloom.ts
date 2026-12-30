@@ -121,6 +121,21 @@ export function plungeLight(ctx: CanvasRenderingContext2D, x: number, y: number,
   ctx.restore();
 }
 
+// Rasterize the gradient paths on a small software-backed surface. This
+// avoids a cold GPU path on impact while keeping the world GPU accelerated.
+// The longest reach plus ink drift fits within 80 world pixels of the foot.
+const extent = 80;
+let scratch: CanvasRenderingContext2D | undefined;
+function impactLayer() {
+  if (!scratch) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = extent * 2;
+    scratch = canvas.getContext('2d', { willReadFrequently: true })!;
+  }
+  scratch.clearRect(0, 0, extent * 2, extent * 2);
+  return scratch;
+}
+
 /** 镜花水月 — a single strike anchored to the landing tile. */
 export class MoonBloom {
   age = 0;
@@ -128,14 +143,15 @@ export class MoonBloom {
   constructor(readonly x: number, readonly y: number) {}
   get finished() { return this.age >= 0.56; }
 
-  draw(ctx: CanvasRenderingContext2D, glow: CanvasRenderingContext2D, cx: number, cy: number) {
+  draw(scene: CanvasRenderingContext2D, glow: CanvasRenderingContext2D, cx: number, cy: number) {
+    const ctx = impactLayer();
     const t = this.age;
     const x = Math.round(this.x - cx), y = Math.round(this.y - cy);
     const flash = (1 - clamp(t / 0.09)) ** 2;
     const mist = (1 - clamp(t / 0.54)) ** 1.6;
     ctx.save();
     glow.save();
-    ctx.translate(x, y);
+    ctx.translate(extent, extent);
     glow.translate(x, y);
     ctx.save();
     ctx.scale(1, 0.64);
@@ -167,6 +183,7 @@ export class MoonBloom {
       if (u < 0.22) ctx.fillRect(px - Math.sign(px), py + 1, 1, 2);
     }
     ctx.restore();
+    scene.drawImage(ctx.canvas, x - extent, y - extent);
     glow.globalAlpha = flash * 0.82 + 0.14 * mist;
     glow.fillStyle = '#63dfff';
     glow.beginPath();
